@@ -1,0 +1,22 @@
+﻿# eICT ITU - local/internal documentation
+ARCHITECTURE.md
+CODEX_START_PROMPT.md
+DATA_MODEL.md
+DEVELOPMENT_PLAN.md
+FILE_STRUCTURE.txt
+PROJECT_STATUS.md
+SECURITY.md
+UI_DESIGN_STANDARD.md
+WORKFLOW.md
+docs/
+
+# Private/local configuration
+.env
+.env.*
+.clasp.json
+*.local
+*.private
+
+# Internal working area
+internal/
+private/
