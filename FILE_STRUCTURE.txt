@@ -1,0 +1,15 @@
+eTicket ITU/
+├── README.md
+├── ARCHITECTURE.md
+├── DATA_MODEL.md
+├── WORKFLOW.md
+├── SECURITY.md
+├── UI_DESIGN_STANDARD.md
+├── DEVELOPMENT_PLAN.md
+├── PROJECT_STATUS.md
+├── CHANGELOG.md
+├── CODEX_START_PROMPT.md
+├── assets/
+│   └── eict-itu-logo.png
+└── docs/
+    └── index.md
