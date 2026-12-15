@@ -1,6 +1,29 @@
-# Changelog
+# Sejarah versi eICT ITU
 
-## [Unreleased]
+## 6.2.0 — 15 Disember 2026
+
+- Memperkenalkan ikon tiket 192 dan 512 piksel, ilustrasi laptop dan header baharu.
+- Menyusun semula skrin log masuk untuk desktop dan telefon, serta menambah kesan timbul pada kad dan butang.
+- Membezakan status tiket dengan teks dan warna pada dashboard.
+- Mengemas kini manifest dan cache PWA. Backend kekal pada Google Apps Script versi 7.
+
+[Rekod kemajuan dan skop semakan](docs/PROGRESS-2026-12-15.md) · [Kod v6.2.0](https://github.com/itumelaka/eticketitu/commit/161acc4f8f52b35e6c2f9050ba5369db05745439)
+
+## 6.1.0 — 15 Disember 2026
+
+- Membenarkan Super Admin aktif yang berdaftar masuk tanpa rekod staf. Staf dan pentadbir biasa masih memerlukan rekod staf aktif.
+- Menambah padanan alamat Gmail bertitik untuk Super Admin dan semakan rekod bertindih.
+- Menerbitkan Google Apps Script versi 7.
+
+## 6.0.0 — 15 Disember 2026
+
+- Mengekalkan antara muka di GitHub Pages selepas log masuk Google. Apps Script berfungsi sebagai API.
+- Menggunakan Google OAuth dengan PKCE, state dan nonce. Kaedah kod e-mel telah dibuang.
+- Menyediakan borang aduan, senarai tiket pelapor, dashboard pentadbir, sejarah tindakan dan makluman e-mel serta Telegram.
+
+## Catatan perancangan awal
+
+Senarai asal di bawah merekodkan cadangan awal projek. Perkara seperti jam langsung dan format nombor tiket sasaran belum disahkan sebagai fungsi versi semasa.
 
 ### Added
 - eICT ITU project identity.
