@@ -1,4 +1,4 @@
-const cacheName = 'eict-itu-shell-v3';
+const cacheName = 'eict-itu-shell-v4';
 const shellFiles = ['./', './pwa.css', './pwa.js', './manifest.webmanifest', './assets/eict-app-icon.svg']
   .map((path) => new URL(path, self.registration.scope).href);
 
