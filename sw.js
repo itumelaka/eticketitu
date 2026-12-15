@@ -1,7 +1,7 @@
-const cacheName = 'eict-itu-shell-v1';
+const cacheName = 'eict-itu-shell-v2';
 const shellFiles = ['./', './pwa.css', './pwa.js', './manifest.webmanifest', './assets/eict-app-icon.svg']
   .map((path) => new URL(path, self.registration.scope).href);
-const home = shellFiles[0];
+
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(shellFiles)));
