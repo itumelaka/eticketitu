@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "eICT ITU",
+  "short_name": "eICT ITU",
+  "lang": "ms-MY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f8f5",
+  "theme_color": "#073c35",
+  "icons": [
+    {
+      "src": "./assets/eict-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
