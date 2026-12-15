@@ -3,31 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#073c35">
+<meta name="theme-color" content="#0c2144">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>eICT ITU — Meja Bantuan ICT</title>
-<link rel="icon" href="./assets/eict-app-icon.svg" type="image/svg+xml">
+<link rel="icon" href="./assets/ticket-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./assets/ticket-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./pwa.css?v=6.1.0">
-<script src="./pwa.js?v=6.1.0" defer></script>
-<script src="./portal.js?v=6.1.0" defer></script>
+<link rel="stylesheet" href="./pwa.css?v=6.2.0">
+<script src="./pwa.js?v=6.2.0" defer></script>
+<script src="./portal.js?v=6.2.0" defer></script>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><img src="./assets/eict-app-icon.svg" alt="">eICT ITU
+  <div class="brand"><img src="./assets/ticket-192.png" alt=""><span>eICT <b>ITU</b></span>
     <button id="install" hidden>Pasang aplikasi</button>
     <button id="logout" hidden>Log keluar</button>
   </div>
-  <h1>Meja Bantuan ICT</h1>
+  <div class="hero"><h1>Meja Bantuan <em>ICT</em></h1>
   <p id="profile">Institut Teknologi Unggas · Jabatan Perkhidmatan Veterinar</p>
-</div></header>
+</div><img class="desk-art" src="./assets/desk.svg" alt=""></div></header>
 <main>
   <p id="notice" role="status" aria-live="polite"></p>
   <section id="login" hidden>
+    <div class="headset" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 19v-5a12 12 0 0 1 24 0v8q0 6-10 6"/><rect x="3" y="14" width="6" height="10" rx="3"/><rect x="23" y="14" width="6" height="10" rx="3"/><path d="M15 28h3" stroke-width="4"/></svg></div>
     <h2>Portal tiket staf</h2>
-    <p>Gunakan akaun Google yang berdaftar dengan ITU untuk membuat aduan dan menyemak tindakan pasukan ICT.</p>
-    <button id="google" class="portal">Log masuk dengan Google →</button>
+    <p>Laporkan masalah ICT dan semak perkembangan tiket anda di sini.</p>
+    <button id="google" class="portal"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76C14.73 18.24 13.48 18.63 12 18.63a6.59 6.59 0 0 1-6.15-4.54H2.16v2.84A11 11 0 0 0 12 23Z"/><path fill="#fbbc05" d="M5.85 14.09a6.6 6.6 0 0 1 0-4.18V7.07H2.16a11 11 0 0 0 0 9.86Z"/><path fill="#ea4335" d="M12 5.37c1.62 0 3.06.56 4.21 1.65l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.84 6.07l3.69 2.84A6.59 6.59 0 0 1 12 5.37Z"/></svg>Log masuk dengan Google</button>
+    <small>Gunakan akaun Google yang berdaftar dengan ITU.</small>
   </section>
   <div id="desk" hidden>
     <nav><a href="#report">Lapor isu ICT</a><a id="jump" href="#queue">Tiket saya</a></nav>
@@ -59,5 +62,5 @@
   </div>
   <noscript>Aktifkan JavaScript untuk menggunakan portal.</noscript>
 </main>
-<footer>Institut Teknologi Unggas · PWA v6.1.0</footer>
+<footer>Institut Teknologi Unggas · PWA v6.2.0</footer>
 </body></html>

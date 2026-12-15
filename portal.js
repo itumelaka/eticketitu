@@ -118,6 +118,7 @@ function render() {
     if (view.admin && filter && filter !== t.status) continue;
     if (view.admin && ![t.id,t.reporter,t.email,t.location,t.category,t.detail,t.asset,t.assigned].join(' ').toLowerCase().includes(query)) continue;
     const card = add(list,'article','');
+    card.dataset.status = t.status;
     add(card,'strong',t.status + ' · ' + t.location);
     add(card,'small',[t.reporter,t.category,t.asset].filter(Boolean).join(' · '));
     add(card,'p',t.detail);
