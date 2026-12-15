@@ -5,32 +5,59 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#073c35">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>eICT ITU — Meja Bantuan ICT</title>
 <link rel="icon" href="./assets/eict-app-icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./pwa.css">
-<script src="./pwa.js" defer></script>
+<link rel="stylesheet" href="./pwa.css?v=6">
+<script src="./pwa.js?v=6" defer></script>
+<script src="./portal.js?v=6" defer></script>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><img src="./assets/eict-app-icon.svg" alt="" width="64" height="64"> eICT ITU</div>
+  <div class="brand"><img src="./assets/eict-app-icon.svg" alt="">eICT ITU
+    <button id="install" hidden>Pasang aplikasi</button>
+    <button id="logout" hidden>Log keluar</button>
+  </div>
   <h1>Meja Bantuan ICT</h1>
-  <p>Institut Teknologi Unggas · Jabatan Perkhidmatan Veterinar</p>
-  <button id="install" type="button" hidden>Pasang aplikasi</button>
+  <p id="profile">Institut Teknologi Unggas · Jabatan Perkhidmatan Veterinar</p>
 </div></header>
 <main>
-  <section aria-labelledby="status">
-    <h2 id="status">Portal tiket staf</h2>
-    <p>Pilih akaun Google yang berdaftar dengan ITU. Selepas pengesahan, borang aduan akan dibuka secara automatik.</p>
-    <a class="portal" href="https://script.google.com/macros/s/AKfycbxmNNUlJJtndTvL-bAQba1FHL-ZWbNURbChG9CvNH79NIh6IYnTbXagTN3yxG-ek9gQ/exec" rel="noreferrer">Log masuk dengan Google →</a>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <section id="login" hidden>
+    <h2>Portal tiket staf</h2>
+    <p>Gunakan akaun Google yang berdaftar dengan ITU untuk membuat aduan dan menyemak tindakan pasukan ICT.</p>
+    <button id="google" class="portal">Log masuk dengan Google →</button>
   </section>
-  <div class="cards">
-    <section><h2>Lapor isu ICT</h2><p>Staf pilih lokasi dan kategori, nyatakan aset jika berkaitan, dan terangkan masalah. Sistem memberikan nombor tiket selepas laporan disimpan.</p></section>
-    <section><h2>Semak status tiket</h2><p>Staf semak status dan perkembangan tiket sendiri selepas log masuk.</p></section>
-    <section><h2>Tindakan ICT</h2><p>Pentadbir ICT menyemak laporan, mengambil tindakan, mengemas kini status dan merekodkan penyelesaian.</p></section>
+  <div id="desk" hidden>
+    <nav><a href="#report">Lapor isu ICT</a><a id="jump" href="#queue">Tiket saya</a></nav>
+    <section id="report">
+      <h2>Lapor isu ICT</h2>
+      <form id="ticket">
+        <div class="fields">
+          <label>Lokasi<select id="location" required></select></label>
+          <label>Kategori<select id="category" required></select></label>
+        </div>
+        <label>Aset jika berkaitan<select id="asset"></select></label>
+        <label>Keterangan<textarea id="detail" rows="4" minlength="8" maxlength="1500" required placeholder="Terangkan masalah dan bila ia berlaku."></textarea></label>
+        <p>Kami akan e-mel pengesahan dan setiap perubahan status kepada anda.</p>
+        <button class="portal">Hantar tiket</button>
+      </form>
+    </section>
+    <section id="queue">
+      <h2 id="title">Tiket saya</h2>
+      <div id="filters" hidden>
+        <div id="counts"></div>
+        <div class="fields">
+          <label>Cari tiket<input id="search" type="search" placeholder="Nombor, pelapor, lokasi atau isu"></label>
+          <label>Status<select id="status"><option value="">Semua status</option><option>BAHARU</option><option>DALAM TINDAKAN</option><option>SELESAI</option></select></label>
+        </div>
+      </div>
+      <button id="refresh">Muat semula</button>
+      <div id="tickets"></div>
+    </section>
   </div>
+  <noscript>Aktifkan JavaScript untuk menggunakan portal.</noscript>
 </main>
-<footer>Institut Teknologi Unggas</footer>
-</body>
-</html>
+<footer>Institut Teknologi Unggas · PWA v6.0.0</footer>
+</body></html>
