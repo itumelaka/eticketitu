@@ -5,19 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0c2144">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com/macros/s/AKfycbxmNNUlJJtndTvL-bAQba1FHL-ZWbNURbChG9CvNH79NIh6IYnTbXagTN3yxG-ek9gQ/exec https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; font-src 'self'; media-src 'none'; frame-src 'none'; form-action 'none'">
 <title>eICT ITU — Meja Bantuan ICT</title>
 <link rel="icon" href="./assets/ticket-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./assets/ticket-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./pwa.css?v=6.4.0">
-<script src="./pwa.js?v=6.4.0" defer></script>
-<script src="./portal.js?v=6.4.0" defer></script>
+<link rel="stylesheet" href="./pwa.css?v=6.5.0">
+<script src="./pwa.js?v=6.5.0" defer></script>
+<script src="./portal.js?v=6.5.0" defer></script>
 </head>
 <body>
 <header><div class="wrap">
   <div class="brand"><img src="./assets/ticket-192.png" alt=""><span>eICT <b>ITU</b></span>
-    <button id="install" hidden>Pasang aplikasi</button>
     <span role="timer" id="remaining" hidden></span>
     <button id="logout" hidden>Log keluar</button>
   </div>
@@ -44,7 +43,7 @@
     <small>Gunakan akaun Google yang berdaftar dengan ITU.</small>
   </section>
   <div id="desk" hidden>
-    <nav><a href="#report">Lapor isu ICT</a><a id="jump" href="#queue">Tiket saya</a></nav>
+    <nav><a href="#report">Lapor isu ICT</a><a id="jump" href="#queue">Tiket saya</a><a href="#laporan" id="reportsLink" hidden>Laporan</a></nav>
     <section id="report">
       <h2>Lapor isu ICT</h2>
       <form id="ticket">
@@ -52,14 +51,16 @@
           <label>Lokasi<select id="location" required></select></label>
           <label>Kategori<select id="category" required></select></label>
         </div>
-        <label>Aset jika berkaitan<select id="asset"></select></label>
+        <label id="assetField" hidden>Aset jika berkaitan<select id="asset"></select></label>
         <label>Keterangan<textarea id="detail" rows="4" minlength="8" maxlength="1500" required placeholder="Terangkan masalah dan bila ia berlaku."></textarea></label>
         <p>Kami akan e-mel pengesahan dan setiap perubahan status kepada anda.</p>
         <button class="portal">Hantar tiket</button>
       </form>
     </section>
     <section id="queue">
-      <h2 id="title">Tiket saya</h2>
+      <div class="queueTop"><h2 id="title">Tiket saya</h2>
+        <button type="button" id="refresh">↻ Muat semula status</button></div>
+      <small id="lastSync" role="status"></small>
       <div id="filters" hidden>
         <div id="counts"></div>
         <div class="fields">
@@ -67,11 +68,22 @@
           <label>Status<select id="status"><option value="">Semua status</option><option>BAHARU</option><option>DALAM TINDAKAN</option><option>SELESAI</option></select></label>
         </div>
       </div>
-      <button id="refresh">Muat semula</button>
+
       <div id="tickets"></div>
+    </section>
+    <section hidden id="laporan">
+      <div class="tools">
+        <a href="#queue">← Dashboard</a>
+        <label>Dari<input type="date" id="fromDay"></label>
+        <label>Hingga<input type="date" id="toDay"></label>
+        <button id="resetDates">Semua tarikh</button>
+        <button id="reloadReport">Muat semula</button>
+        <button id="pdf">Cetak / Simpan PDF</button>
+      </div>
+      <div id="summary"></div>
     </section>
   </div>
   <noscript>Aktifkan JavaScript untuk menggunakan portal.</noscript>
 </main>
-<footer>Institut Teknologi Unggas · PWA v6.4.0</footer>
+<footer>Institut Teknologi Unggas · PWA v6.5.0</footer>
 </body></html>

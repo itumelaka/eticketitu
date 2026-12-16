@@ -6,7 +6,7 @@
 
 [**Buka portal eICT ITU**](https://itumelaka.github.io/eticketitu/) · [Rekod kemajuan](docs/PROGRESS-2026-12-15.md) · [Sejarah versi](CHANGELOG.md)
 
-**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.4.0** dan Google Apps Script **versi 7**.
+**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.5.0** dan Google Apps Script **versi 8**.
 
 ## Cara lapor dan jejak isu ICT
 
@@ -31,11 +31,17 @@ Dalam **Dashboard Admin ICT**, cari tiket atau tapis mengikut status. Semak seja
 
 Catatan tindakan dan penyelesaian dihantar kepada pelapor. Elakkan memasukkan kata laluan, token atau nota dalaman. Kumpulan Telegram ICT turut menerima makluman tiket.
 
-## Akses dan pemasangan
+## Tugasan dan laporan
+
+Pilih juruteknik pada tiket terbuka, tekan **Assign tugas** dan sahkan penerima. Penugasan mengekalkan status semasa. Semak keputusan e-mel dan Telegram dalam dialog. Tekan **Ambil tindakan** apabila kerja bermula.
+
+Buka **Laporan** untuk menapis tarikh aduan dan menyemak pecahan tiket. Pilih **Cetak / Simpan PDF** dan pilih destinasi PDF pada saiz A4 menegak. Laporan ialah paparan pentadbir sahaja.
+
+## Akses
 
 - Google OAuth ialah satu-satunya kaedah log masuk. Pelayan menyemak kelayakan dan peranan pengguna.
 - Staf dan pentadbir biasa memerlukan rekod staf aktif. Hanya Super Admin aktif yang berdaftar boleh masuk tanpa rekod staf.
-- Jika pelayar menawarkan **Pasang aplikasi**, gunakan butang itu untuk memasang PWA. Log masuk dan urusan tiket memerlukan internet.
+- Log masuk dan urusan tiket memerlukan internet. Gunakan **Muat semula status** di sebelah tajuk senarai untuk menyemak perkembangan tanpa memuat semula halaman.
 
 ## Hak cipta
 

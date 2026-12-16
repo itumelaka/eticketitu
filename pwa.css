@@ -92,3 +92,83 @@ body:has(#feedback[open]){overflow:hidden}
 
 .brand #remaining{margin-right:0;font-size:.88rem;font-weight:600;letter-spacing:0;color:white;font-variant-numeric:tabular-nums}
 .brand #remaining.soon{color:#ffdc87}
+
+.queueTop,.tools,.assign{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.queueTop{justify-content:space-between}
+.queueTop h2,.tools label,.assign label{margin:0}
+#lastSync{display:block;margin:12px 0;color:var(--muted)}
+.assign,.tools{align-items:flex-end;padding:14px;background:#eef7fc;border-radius:16px;margin:16px 0}
+.assign label{flex:1 1 220px}
+.assign button{margin:0 0 4px}
+.tools{margin-top:0;font-size:.89rem}
+.tools button,.tools a{padding:10px 12px;margin-bottom:3px}
+.tools a{color:#095762;font-weight:700}
+.tools input{padding:8px}
+#summary{overflow-wrap:anywhere}
+.infoHero{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;padding:clamp(16px,3vw,32px);border-radius:22px;color:white;background:radial-gradient(circle at 76% 0%,#146381,transparent 48%),linear-gradient(120deg,#0b2044,#0c3657);isolation:isolate;overflow:hidden;margin-bottom:10px}
+.infoHero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#8fdde455 1px,transparent 1.4px) 0 0/13px 13px;mask-image:linear-gradient(105deg,transparent 30%,black 95%)}
+.infoHero strong{font-size:.76rem;letter-spacing:.12em;color:#77ebd7}
+.infoHero h2{font-size:clamp(1.65rem,4vw,3.25rem);margin:8px 0;color:white}
+.ring{width:clamp(96px,14vw,146px);aspect-ratio:1;position:relative;display:grid;align-content:center;text-align:center;line-height:1.1}
+.ring svg{position:absolute;inset:0;width:100%;transform:rotate(-90deg)}
+.ring b{font-size:clamp(1.25rem,3vw,2rem)}
+.ring span{font-size:.8rem}
+.totals{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.totals div{display:flex;flex-direction:column;padding:10px 15px;background:#092342c9;border-radius:10px;border-top:4px solid #fff}
+.totals div:nth-child(2){border-color:#ffca58}
+.totals div:nth-child(3){border-color:#65c9ff}
+.totals div:nth-child(4){border-color:#42e4bd}
+.totals b{font-size:1.8rem;line-height:1.2}
+.totals span{font-size:.88rem}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.plot{border:1px solid var(--edge);border-radius:15px;padding:16px;min-width:0}
+.plot h3{margin:0 0 14px;font-size:1rem}
+.plot>div{display:grid;grid-template-columns:1.4fr 1fr 3ch;align-items:center;gap:8px;font-size:.82rem;margin:9px 0}
+.plot b{text-align:right}
+.plot progress{width:100%;height:10px;appearance:none;border:0;border-radius:6px;overflow:hidden}
+.plot progress::-webkit-progress-bar{background:#e1edf4}
+.plot progress::-webkit-progress-value{background:#088989;border-radius:6px}
+.plot:nth-child(2) progress::-webkit-progress-value{background:#3267b8}
+#summary table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.85rem}
+#summary th,#summary td{vertical-align:top;text-align:left;padding:10px;border-bottom:1px solid var(--edge)}
+#summary th{background:#e3f4f6;color:#0e4b62}
+#summary th:first-child{width:30%}
+#summary th:last-child{width:19%}
+#summary small{display:block;color:var(--muted)}
+@media screen and (max-width:700px){
+ .plots,.totals{grid-template-columns:1fr 1fr}
+ .plots{grid-template-columns:1fr}
+ .infoHero strong{font-size:.64rem}
+ .tools>*{flex:1 1 120px}
+ #summary table,#summary tbody,#summary tr,#summary td{display:block;width:100%}
+ #summary thead{display:none}
+ #summary tr{padding:10px;border:1px solid var(--edge);border-radius:14px;margin-bottom:12px}
+ #summary td{border:none;padding:4px}
+ #summary td:nth-child(3):before{content:"Juruteknik · "}
+ #summary td:last-child{font-weight:700;color:var(--teal)}
+}
+@page{size:A4 portrait;margin:13mm 12mm 15mm}
+@media print{
+ body{background:white;color:#102749;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ header,footer,nav,#login,#report,#queue,dialog,.tools{display:none!important}
+ main,#desk,#laporan{width:100%;margin:0;padding:0;border:0;box-shadow:none}
+ #summary{font-size:10pt}
+ .infoHero{break-inside:avoid;border-radius:4mm;padding:6mm;gap:3mm}
+ .infoHero h2{font-size:25pt}
+ .infoHero strong{font-size:8pt}
+ .ring{width:29mm}
+ .ring b{font-size:17pt}
+ .totals div{padding:2mm 3mm}
+ .totals b{font-size:17pt}
+ .totals span{font-size:9pt}
+ .plots{gap:3mm;margin:4mm 0}
+ .plot{padding:3mm;break-inside:avoid}
+ .plot h3{font-size:10pt}
+ .plot>div{font-size:8pt;margin:2mm 0}
+ h3{break-after:avoid}
+ #summary table{font-size:8.5pt}
+ #summary td,#summary th{padding:2.5mm}
+ #summary small{font-size:7.5pt}
+ thead{display:table-header-group}
+ tr{break-inside:avoid}
+}

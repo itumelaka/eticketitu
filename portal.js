@@ -50,6 +50,7 @@ document.addEventListener('visibilitychange',tick);
 window.addEventListener('focus',tick);
 let view;
 const errors = {
+  ASSIGN_RATE:'Tunggu 20 saat sebelum menukar juruteknik bagi tiket ini.',
   ACCOUNT:'Akaun ini tiada dalam senarai staf ITU. Pilih akaun berdaftar.',
   SESSION:'Sesi tamat. Log masuk semula.',
   FORBIDDEN:'Akses pentadbir diperlukan.',
@@ -70,6 +71,7 @@ async function call(action, data) {
     body:JSON.stringify({action,token,data})
   });
   const reply = await response.json();
+  if (!response.ok || typeof reply?.ok !== 'boolean') throw Error('Respons pelayan tidak sah.');
   if (!reply.ok) {
     if (reply.error === 'SESSION') reset();
     throw new Error(errors[reply.error] || 'Permintaan gagal. Cuba semula.');
@@ -85,6 +87,10 @@ function reset(clear = true) {
   }
   token = '';
   view = null;
+  el('summary').replaceChildren();
+  el('reportsLink').hidden = el('laporan').hidden = true;
+  el('fromDay').value = el('toDay').value = '';
+  el('report').hidden = el('queue').hidden = false;
   el('desk').hidden = el('logout').hidden = true;
   el('login').hidden = false;
   el('profile').textContent = 'Institut Teknologi Unggas';
@@ -107,7 +113,7 @@ async function login() {
   location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + query);
 }
 async function start() {
-  if (window.top !== window.self) return;
+  if (window.top !== window.self) { document.body.replaceChildren(); return; }
   reset(false);
   if (!params.has('code') && !params.has('error')) {
     const saved = readSession();
@@ -154,20 +160,26 @@ function options(id, prompt, rows) {
   if (rows.some(row => row[0] === old)) input.value = old;
 }
 function assets() {
-  options('asset','Tiada aset dipilih',view.assets.filter(r => !r[2] || r[2] === el('location').value));
+  const choices = view.assets.filter(r => !r[2] || r[2] === el('location').value);
+  options('asset','Tiada aset dipilih',choices);
+  el('assetField').hidden = !choices.length;
 }
-async function refresh() {
+async function refresh(statusOnly = false) {
   const current = token;
   const data = await call('dashboard');
   tick();
   if (!current || current !== token) return;
+  if (view && view.admin !== data.admin) statusOnly = false;
   view = data;
   el('profile').textContent = data.name + (data.admin ? ' · Pentadbir ICT' : '');
   el('jump').textContent = el('title').textContent = data.admin ? 'Dashboard Admin ICT' : 'Tiket saya';
   el('filters').hidden = !data.admin;
-  options('location','Pilih lokasi',data.locations.map(v => [v,v]));
-  options('category','Pilih kategori',data.categories);
-  assets();
+  if (!statusOnly) {
+    options('location','Pilih lokasi',data.locations.map(v => [v,v]));
+    options('category','Pilih kategori',data.categories);
+    assets();
+  }
+  el('lastSync').textContent = 'Status dikemas kini pada ' + new Date().toLocaleTimeString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'}) + ' MYT';
   el('counts').replaceChildren();
   if (data.admin) {
     for (const state of ['BAHARU','DALAM TINDAKAN','SELESAI']) {
@@ -176,6 +188,7 @@ async function refresh() {
   }
   render();
   el('desk').hidden = el('logout').hidden = false;
+  route();
 }
 function add(parent,tag,text) {
   const node = document.createElement(tag);
@@ -199,12 +212,13 @@ function render() {
     if (t.resolution) add(card,'p','Penyelesaian — ' + t.resolution);
     if (!view.admin) continue;
     add(card,'small','Pelapor · ' + t.email);
-    add(card,'small','Pegawai · ' + (t.assigned || 'Belum ditugaskan'));
+    add(card,'small','Juruteknik · ' + techName(t.assigned));
     const log = add(card,'details','');
     add(log,'summary','Sejarah tindakan');
     for (const entry of t.history) add(log,'p',[entry.date,entry.status,entry.actor,entry.note].filter(Boolean).join(' · '));
     const next = {BAHARU:'DALAM TINDAKAN','DALAM TINDAKAN':'SELESAI'}[t.status];
     if (!next) continue;
+    assignment(card,t);
     const done = next === 'SELESAI';
     const label = add(card,'label',(done ? 'Catatan penyelesaian' : 'Catatan tindakan') + ' (dihantar kepada pelapor)');
     const note = add(label,'textarea','');
@@ -218,12 +232,12 @@ function render() {
   }
   if (!list.childElementCount) add(list,'p','Tiada tiket untuk dipaparkan.');
 }
-async function afterSave(title, body = '') {
+async function afterSave(title, body = '', mode = 'success') {
   show('busy',title,body + '\nMemuatkan senarai tiket…');
   try { if (token) await refresh(); }
   catch { if (token) body += '\nMuat semula senarai untuk semak rekod.'; }
   if (!token) body += '\nSesi tamat. Log masuk semula.';
-  show('success',title,body);
+  show(mode,title,body);
 }
 function fail(error) {
   const network = error instanceof TypeError || error instanceof SyntaxError || error.name === 'TimeoutError';
@@ -246,7 +260,7 @@ el('logout').onclick = () => {
 };
 el('location').onchange = assets;
 el('search').oninput = el('status').onchange = render;
-el('refresh').onclick = () => run(el('refresh'),'Memuatkan tiket…',async () => {await refresh(); if (token) dialog.close();});
+el('refresh').onclick = () => run(el('refresh'),'Memuatkan tiket…',async () => {await refresh(true); if (token) dialog.close();});
 el('ticket').onsubmit = event => {
   event.preventDefault();
   run(event.submitter || el('ticket').querySelector('button'),'Menghantar tiket…',async () => {
@@ -256,6 +270,44 @@ el('ticket').onsubmit = event => {
     await afterSave('Tiket berjaya dihantar','Nombor rujukan\n' + id);
   });
 };
+function techName(email) {
+  return (view.technicians || []).find(t => t.email === email)?.name || email || 'Belum ditugaskan';
+}
+function assignment(card,t) {
+  if (!view.admin || !view.technicians?.length) return;
+  const box = add(card,'div','');
+  box.className = 'assign';
+  const label = add(box,'label','Pilih ICT Technician');
+  const select = add(label,'select','');
+  select.add(new Option('Pilih juruteknik',''));
+  for (const tech of view.technicians) {
+    if (tech.email !== t.assigned) select.add(new Option(tech.name,tech.id));
+  }
+  const button = add(box,'button',t.assigned ? 'Tukar juruteknik' : 'Assign tugas');
+  button.disabled = true;
+  select.onchange = () => { button.disabled = !select.value; };
+  button.onclick = () => {
+    const tech = view.technicians.find(person => person.id === select.value);
+    if (!tech || !confirm('Tugaskan tiket ' + t.id + ' kepada ' + tech.name + '?\\nE-mel dan makluman kumpulan Telegram akan dihantar.')) return;
+    run(button,'Menetapkan juruteknik…',async () => {
+      const result = await call('assign',{id:t.id,tech:tech.id,expected:t.status,previous:t.assigned || ''});
+      const state = ok => ok ? 'dihantar' : 'gagal dihantar';
+      await afterSave('Tugasan disimpan',tech.name + '\\nE-mel ' + state(result.email) + '\\nTelegram ' + state(result.telegram),result.email && result.telegram ? 'success' : 'error');
+    });
+  };
+}
+function route() {
+  const active = Boolean(view?.admin && location.hash === '#laporan');
+  el('reportsLink').hidden = !view?.admin;
+  el('laporan').hidden = !active;
+  el('report').hidden = el('queue').hidden = active;
+  if (active) drawReport();
+  else el('summary').replaceChildren();
+}
+window.addEventListener('hashchange',() => {
+  route();
+  if (view) el(location.hash === '#laporan' && view.admin ? 'laporan' : location.hash === '#queue' ? 'queue' : 'report').scrollIntoView();
+});
 function boot() {
   start().catch(error => {
     const offline = error instanceof TypeError || error.name === 'TimeoutError';
@@ -273,3 +325,101 @@ window.addEventListener('pageshow',event => {
   }
 });
 boot();
+
+function dayLabel(iso) { return iso ? iso.split('-').reverse().join('/') : 'Tiada tarikh'; }
+function tally(rows, key) {
+  const counts = new Map();
+  for (const row of rows) {
+    const label = key(row) || 'Tiada maklumat';
+    counts.set(label,(counts.get(label) || 0)+1);
+  }
+  return [...counts].sort((a,b) => b[1]-a[1]);
+}
+function chart(parent,title,counts) {
+  const box = add(parent,'div','');
+  box.className = 'plot';
+  add(box,'h3',title);
+  const max = Math.max(1,...counts.map(pair => pair[1]));
+  for (const [name,n] of counts) {
+    const line = add(box,'div','');
+    add(line,'span',name);
+    const bar = add(line,'progress','');
+    bar.max = max;
+    bar.value = n;
+    bar.setAttribute('aria-label',name);
+    add(line,'b',n);
+  }
+  if (!counts.length) add(box,'p','Tiada tiket.');
+}
+function drawReport() {
+  const page = el('summary');
+  page.replaceChildren();
+  el('pdf').disabled = true;
+  if (!view?.admin) return;
+  const from = el('fromDay').value, to = el('toDay').value;
+  if (from && to && from > to) {
+    add(page,'p','Tarikh mula mesti sama atau lebih awal daripada tarikh akhir.');
+    return;
+  }
+  const rows = view.tickets.filter(t => (!from && !to) || (t.day && (!from || t.day >= from) && (!to || t.day <= to)));
+  const stats = ['BAHARU','DALAM TINDAKAN','SELESAI'].map(status => rows.filter(t => t.status === status).length);
+  const percent = rows.length ? Math.round(100 * stats[2]/rows.length) : 0;
+  const hero = add(page,'div','');
+  hero.className = 'infoHero';
+  const intro = add(hero,'div','');
+  add(intro,'strong','eICT  /  INSTITUT TEKNOLOGI UNGGAS');
+  add(intro,'h2','Laporan Tiket ICT');
+  add(intro,'span',!from && !to ? 'Semua tarikh' : (from ? dayLabel(from) : 'Rekod terawal') + ' – ' + (to ? dayLabel(to) : 'Rekod terkini'));
+  const ring = add(hero,'div','');
+  ring.className = 'ring';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 100 100');
+  svg.setAttribute('aria-hidden','true');
+  let offset = 0;
+  [100,...stats.map(n => rows.length ? n*100/rows.length : 0)].forEach((value,i) => {
+    const circle = document.createElementNS(svg.namespaceURI,'circle');
+    for (const [attr,val] of Object.entries({cx:50,cy:50,r:43,pathLength:100,fill:'none',stroke:['#315573','#ffca58','#65c9ff','#42e4bd'][i],'stroke-width':10,'stroke-dasharray':value+' 100','stroke-dashoffset':-offset})) circle.setAttribute(attr,val);
+    svg.append(circle);
+    if (i) offset += value;
+  });
+  ring.append(svg);
+  add(ring,'b',rows.length ? percent+'%' : '–');
+  add(ring,'span','Selesai');
+  const totals = add(hero,'div','');
+  totals.className = 'totals';
+  ['Jumlah tiket','Baharu','Dalam tindakan','Selesai'].forEach((name,i) => {
+    const cell = add(totals,'div','');
+    add(cell,'b',[rows.length,...stats][i]);
+    add(cell,'span',name);
+  });
+  const stamp = new Date().toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'});
+  add(page,'small','Mengikut tarikh aduan  ·  Dijana ' + stamp + ' MYT');
+  if ((from || to) && view.tickets.some(t=>!t.day)) add(page,'p','Rekod tanpa tarikh sah dikecualikan.');
+  const plots = add(page,'div','');
+  plots.className = 'plots';
+  chart(plots,'Tiket mengikut kategori',tally(rows,t=>t.category));
+  chart(plots,'Tiket belum selesai mengikut juruteknik',tally(rows.filter(t=>t.status!=='SELESAI'),t=>techName(t.assigned)));
+  add(page,'h3','Senarai tiket');
+  const table = add(page,'table','');
+  const header = add(add(table,'thead',''),'tr','');
+  for (const title of ['Tarikh / No. tiket','Lokasi / Kategori','Juruteknik','Status']) add(header,'th',title);
+  const body = add(table,'tbody','');
+  for (const t of rows) {
+    const line = add(body,'tr','');
+    const first = add(line,'td',dayLabel(t.day));
+    add(first,'small',t.id);
+    const place = add(line,'td',t.location);
+    add(place,'small',t.category);
+    add(line,'td',techName(t.assigned));
+    add(line,'td',t.status);
+  }
+  if (!rows.length) add(page,'p','Tiada tiket bagi tempoh ini.');
+  el('pdf').disabled = false;
+}
+el('fromDay').onchange = el('toDay').onchange = drawReport;
+el('resetDates').onclick = () => { el('fromDay').value = el('toDay').value = ''; drawReport(); };
+el('reloadReport').onclick = () => run(el('reloadReport'),'Memuatkan laporan…',async () => {
+  await refresh(true);
+  if (token) dialog.close();
+});
+el('pdf').onclick = () => { if (view?.admin && Date.now() < expiresAt) window.print(); };

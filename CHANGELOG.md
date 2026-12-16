@@ -1,5 +1,12 @@
 # Sejarah versi eICT ITU
 
+## 6.5.0 — 16 Disember 2026
+
+- Apps Script 8 menyemak peranan dan juruteknik aktif, merekodkan tugasan dan memulangkan keputusan e-mel serta Telegram.
+- Laporan pentadbir dengan penapis tarikh Malaysia, graf, ringkasan status dan cetakan A4.
+- Butang muat semula status mengekalkan input aduan. Medan aset disorok jika tiada pilihan. Butang pemasangan dibuang.
+- Pengesahan input tambahan, semakan konflik dan had penugasan semula.
+
 ## 6.4.0 — 16 Disember 2026
 
 - Pulihkan sesi tab daripada sessionStorage selepas muat semula dan sahkan melalui dashboard sebelum memaparkan data. Borang dan senarai tiket tidak disimpan.
