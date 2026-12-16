@@ -6,7 +6,7 @@
 
 [**Buka portal eICT ITU**](https://itumelaka.github.io/eticketitu/) · [Rekod kemajuan](docs/PROGRESS-2026-12-15.md) · [Sejarah versi](CHANGELOG.md)
 
-**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.3.0** dan Google Apps Script **versi 7**.
+**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.4.0** dan Google Apps Script **versi 7**.
 
 ## Cara lapor dan jejak isu ICT
 
@@ -16,6 +16,8 @@
 4. Buka **Tiket saya** untuk menyemak status dan penyelesaian. Pelapor menerima e-mel pengesahan dan makluman apabila status berubah.
 
 Jika sambungan terputus semasa menghantar, semak **Tiket saya** dahulu untuk mengelakkan aduan berganda.
+
+Sesi kekal apabila anda memuat semula tab yang sama. Pemasa di bahagian atas menunjukkan baki daripada 30 minit sejak log masuk. Muat semula tidak menambah masa. Maklumat borang yang belum dihantar akan hilang jika halaman dimuat semula. Pada komputer kongsi, tekan **Log keluar** selepas digunakan.
 
 ## Tindakan pentadbir
 

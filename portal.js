@@ -21,7 +21,33 @@ el('dismiss').onclick = () => dialog.close();
 const params = new URLSearchParams(location.search);
 if (location.search) history.replaceState(null, '', location.pathname);
 let token = '';
-let sessionTimer;
+let sessionTimer, expiresAt = 0;
+const sessionKey = 'eict.itu.session';
+const lifetime = 30 * 60 * 1000;
+function tick() {
+  if (!token) return;
+  const seconds = Math.ceil((expiresAt - Date.now()) / 1000);
+  if (seconds <= 0) {
+    reset();
+    show('error','Sesi tamat','Log masuk semula.');
+    return;
+  }
+  const clock = el('remaining');
+  clock.textContent = 'Baki sesi ' + [Math.floor(seconds / 60), seconds % 60]
+    .map(value => String(value).padStart(2,'0')).join(':');
+  clock.classList.toggle('soon',seconds <= 120);
+  clock.hidden = false;
+}
+function remember() {
+  try { sessionStorage.setItem(sessionKey,JSON.stringify({token,expiresAt})); }
+  catch { /* Keep the in-memory session if browser storage is unavailable. */ }
+}
+function readSession() {
+  try { return JSON.parse(sessionStorage.getItem(sessionKey)); }
+  catch { return null; }
+}
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('focus',tick);
 let view;
 const errors = {
   ACCOUNT:'Akaun ini tiada dalam senarai staf ITU. Pilih akaun berdaftar.',
@@ -34,6 +60,10 @@ const errors = {
   CLAIMS:'Identiti Google gagal disahkan.'
 };
 async function call(action, data) {
+  if (action !== 'login' && action !== 'logout' && (!token || Date.now() >= expiresAt)) {
+    reset();
+    throw Error(errors.SESSION);
+  }
   const response = await fetch(api, {
     signal:AbortSignal.timeout?.(60000), method:'POST', credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer',
     headers:{'Content-Type':'text/plain;charset=UTF-8'},
@@ -46,8 +76,13 @@ async function call(action, data) {
   }
   return reply.result;
 }
-function reset() {
-  clearTimeout(sessionTimer);
+function reset(clear = true) {
+  clearInterval(sessionTimer);
+  expiresAt = 0;
+  el('remaining').hidden = true;
+  if (clear) {
+    try { sessionStorage.removeItem(sessionKey); } catch {}
+  }
   token = '';
   view = null;
   el('desk').hidden = el('logout').hidden = true;
@@ -73,8 +108,23 @@ async function login() {
 }
 async function start() {
   if (window.top !== window.self) return;
+  reset(false);
+  if (!params.has('code') && !params.has('error')) {
+    const saved = readSession();
+    if (!saved) return;
+    const left = saved.expiresAt - Date.now();
+    if (!Number.isFinite(saved.expiresAt) || left <= 0 || left > lifetime ||
+        typeof saved.token !== 'string' || !saved.token) {
+      reset();
+      show('error','Sesi tamat','Log masuk semula.');
+      return;
+    }
+    token = saved.token;
+    expiresAt = saved.expiresAt;
+    el('login').hidden = true;
+    return openDesk('Menyambung sesi…');
+  }
   reset();
-  if (!params.has('code') && !params.has('error')) return;
   const pending = JSON.parse(sessionStorage.getItem('eict.pending') || 'null');
   sessionStorage.removeItem('eict.pending');
   if (params.has('error') || !pending || pending.state !== params.get('state') || Date.now()-pending.time > 600000) {
@@ -85,8 +135,15 @@ async function start() {
   busy('Mengesahkan akaun Google…');
   token = await call('login',{code:params.get('code'),nonce:pending.nonce,verifier:pending.verifier});
   params.delete('code');
-  sessionTimer = setTimeout(() => {reset(); show('error','Sesi tamat','Log masuk semula.');},1800000);
-  busy('Memuatkan dashboard…');
+  expiresAt = Date.now() + lifetime;
+  remember();
+  await openDesk('Memuatkan dashboard…');
+}
+async function openDesk(title) {
+  sessionTimer = setInterval(tick,1000);
+  tick();
+  if (!token) return;
+  busy(title);
   await refresh();
   if (token) dialog.close();
 }
@@ -102,6 +159,7 @@ function assets() {
 async function refresh() {
   const current = token;
   const data = await call('dashboard');
+  tick();
   if (!current || current !== token) return;
   view = data;
   el('profile').textContent = data.name + (data.admin ? ' · Pentadbir ICT' : '');
@@ -198,5 +256,20 @@ el('ticket').onsubmit = event => {
     await afterSave('Tiket berjaya dihantar','Nombor rujukan\n' + id);
   });
 };
-window.addEventListener('pageshow',event => {if (event.persisted) {dialog.close(); reset();}});
-start().catch(error => {reset(); fail(error);});
+function boot() {
+  start().catch(error => {
+    const offline = error instanceof TypeError || error.name === 'TimeoutError';
+    reset(!offline);
+    if (offline) show('error','Sambungan gagal','Semak internet dan muat semula halaman.');
+    else fail(error);
+  });
+}
+window.addEventListener('pageshow',event => {
+  if (event.persisted) {
+    dialog.close();
+    params.delete('code');
+    params.delete('error');
+    boot();
+  }
+});
+boot();

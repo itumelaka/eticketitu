@@ -1,5 +1,10 @@
 # Sejarah versi eICT ITU
 
+## 6.4.0 — 16 Disember 2026
+
+- Pulihkan sesi tab daripada sessionStorage selepas muat semula dan sahkan melalui dashboard sebelum memaparkan data. Borang dan senarai tiket tidak disimpan.
+- Papar baki 30 minit dari log masuk. Padam sesi semasa log keluar, apabila tamat tempoh atau apabila pelayan menolak sesi.
+
 ## 6.3.0 — 16 Disember 2026
 
 - Animasi tiket 3D semasa log masuk, memuatkan dashboard, menghantar tiket dan mengemas kini status.
