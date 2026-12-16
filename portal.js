@@ -297,17 +297,33 @@ function assignment(card,t) {
   };
 }
 function route() {
-  const active = Boolean(view?.admin && location.hash === '#laporan');
-  el('reportsLink').hidden = !view?.admin;
-  el('laporan').hidden = !active;
-  el('report').hidden = el('queue').hidden = active;
-  if (active) drawReport();
+  const admin = Boolean(view?.admin);
+  const page = admin && location.hash === '#laporan' ? 'laporan' :
+    location.hash === '#queue' ? 'queue' : 'report';
+  el('reportsLink').hidden = !admin;
+  el('laporan').hidden = page !== 'laporan';
+  el('report').hidden = admin && page !== 'report';
+  el('queue').hidden = admin && page !== 'queue';
+  for (const link of el('tabs').querySelectorAll('a')) {
+    if (link.hash === '#' + page) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  if (page === 'laporan') drawReport();
   else el('summary').replaceChildren();
 }
 window.addEventListener('hashchange',() => {
   route();
-  if (view) el(location.hash === '#laporan' && view.admin ? 'laporan' : location.hash === '#queue' ? 'queue' : 'report').scrollIntoView();
+  if (view?.admin) el('tabs').scrollIntoView({block:'start'});
 });
+el('tabs').onclick = event => {
+  if (!view?.admin) return;
+  const link = event.target.closest('a');
+  if (!link) return;
+  event.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null,'',link.hash);
+  route();
+  el('tabs').scrollIntoView({block:'nearest'});
+};
 function boot() {
   start().catch(error => {
     const offline = error instanceof TypeError || error.name === 'TimeoutError';

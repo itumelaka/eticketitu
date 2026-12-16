@@ -23,9 +23,9 @@ nav,#counts{display:flex;flex-wrap:wrap;gap:10px}
 nav{background:#f8fdffed;backdrop-filter:blur(16px);padding:10px;border-radius:19px}
 nav a,button{display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;border:1px solid transparent;font:inherit;font-weight:650;border-radius:13px;text-decoration:none;padding:12px 19px;transition:transform .18s,box-shadow .18s,background-color .18s}
 nav a{flex:auto;color:#125564}
-nav a:first-child,button{background:linear-gradient(145deg,#09858b,#00646f);color:white;box-shadow:inset 0 1px #ffffff40,0 3px #034b59,0 7px 15px #00566629}
+nav a[aria-current],button{background:linear-gradient(145deg,#09858b,#00646f);color:white;box-shadow:inset 0 1px #ffffff40,0 3px #034b59,0 7px 15px #00566629}
 .brand button,#refresh{font-size:.9rem;padding:9px 14px;background:#ffffff17;border-color:#ffffff52;box-shadow:0 4px 10px #00143018}
-#refresh,nav a:hover:not(:first-child){background:#e2f5f5;color:#065b61;border-color:#bfe5e5}
+#refresh,nav a:hover:not([aria-current]){background:#e2f5f5;color:#065b61;border-color:#bfe5e5}
 button:disabled{opacity:.65;cursor:wait}
 @media(hover:hover){button:enabled:hover,nav a:hover{transform:translateY(-2px);filter:brightness(1.07)}}
 button:enabled:active,nav a:active{transform:translateY(2px)}
@@ -172,3 +172,7 @@ body:has(#feedback[open]){overflow:hidden}
  thead{display:table-header-group}
  tr{break-inside:avoid}
 }
+
+#tabs{scroll-margin-top:12px}
+#tabs a{flex:1 1 0;text-align:center;line-height:1.25}
+@media(max-width:540px){#tabs{gap:3px;padding:6px}#tabs a{padding:10px 3px;font-size:.8rem}}

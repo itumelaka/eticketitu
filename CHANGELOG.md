@@ -1,5 +1,9 @@
 # Sejarah versi eICT ITU
 
+## 6.5.1 — 16 Disember 2026
+
+- Asingkan borang, dashboard dan laporan pentadbir. Kekalkan bar navigasi dan draf aduan semasa bertukar halaman.
+
 ## 6.5.0 — 16 Disember 2026
 
 - Apps Script 8 menyemak peranan dan juruteknik aktif, merekodkan tugasan dan memulangkan keputusan e-mel serta Telegram.
