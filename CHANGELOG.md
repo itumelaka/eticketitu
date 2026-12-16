@@ -1,5 +1,10 @@
 # Sejarah versi eICT ITU
 
+## 6.5.2 — 16 Disember 2026
+
+- Apps Script 9 menggunakan nombor ICT-TROUBLE-0001 dan seterusnya. Nombor tiket dan rujukan sejarah diselaraskan.
+- Nama pelapor disertakan dalam jadual laporan admin dan cetakan A4.
+
 ## 6.5.1 — 16 Disember 2026
 
 - Asingkan borang, dashboard dan laporan pentadbir. Kekalkan bar navigasi dan draf aduan semasa bertukar halaman.

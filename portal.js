@@ -418,12 +418,13 @@ function drawReport() {
   add(page,'h3','Senarai tiket');
   const table = add(page,'table','');
   const header = add(add(table,'thead',''),'tr','');
-  for (const title of ['Tarikh / No. tiket','Lokasi / Kategori','Juruteknik','Status']) add(header,'th',title);
+  for (const title of ['Tarikh / Tiket / Pelapor','Lokasi / Kategori','Juruteknik','Status']) add(header,'th',title);
   const body = add(table,'tbody','');
   for (const t of rows) {
     const line = add(body,'tr','');
     const first = add(line,'td',dayLabel(t.day));
     add(first,'small',t.id);
+    add(first,'strong',t.reporter || 'Nama tidak direkodkan');
     const place = add(line,'td',t.location);
     add(place,'small',t.category);
     add(line,'td',techName(t.assigned));

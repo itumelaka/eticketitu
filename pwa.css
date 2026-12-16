@@ -176,3 +176,5 @@ body:has(#feedback[open]){overflow:hidden}
 #tabs{scroll-margin-top:12px}
 #tabs a{flex:1 1 0;text-align:center;line-height:1.25}
 @media(max-width:540px){#tabs{gap:3px;padding:6px}#tabs a{padding:10px 3px;font-size:.8rem}}
+
+#summary td strong{display:block;margin-top:3px;font-weight:650;font-size:.94em}
