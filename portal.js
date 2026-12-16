@@ -3,7 +3,21 @@ const api = 'https://script.google.com/macros/s/AKfycbxmNNUlJJtndTvL-bAQba1FHL-Z
 const home = 'https://itumelaka.github.io/eticketitu/';
 const clientId = '930552380448-5j2h8r3obotjvg8iboh72i8e141v9eu3.apps.googleusercontent.com';
 const el = id => document.getElementById(id);
-const notice = text => { el('notice').textContent = text; };
+const dialog = el('feedback');
+function show(mode, title, body = '') {
+  dialog.dataset.mode = mode;
+  el('feedbackTitle').textContent = title;
+  el('feedbackBody').textContent = body;
+  el('symbol').textContent = mode === 'error' ? '!' : '✓';
+  el('dismiss').hidden = mode === 'busy';
+  if (!dialog.open) dialog.showModal();
+  if (mode !== 'busy') el('dismiss').focus({preventScroll:true});
+}
+const busy = title => show('busy',title,'Sila tunggu sebentar.');
+dialog.oncancel = event => {
+  if (dialog.dataset.mode === 'busy') event.preventDefault();
+};
+el('dismiss').onclick = () => dialog.close();
 const params = new URLSearchParams(location.search);
 if (location.search) history.replaceState(null, '', location.pathname);
 let token = '';
@@ -21,7 +35,7 @@ const errors = {
 };
 async function call(action, data) {
   const response = await fetch(api, {
-    method:'POST', credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer',
+    signal:AbortSignal.timeout?.(60000), method:'POST', credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer',
     headers:{'Content-Type':'text/plain;charset=UTF-8'},
     body:JSON.stringify({action,token,data})
   });
@@ -64,16 +78,17 @@ async function start() {
   const pending = JSON.parse(sessionStorage.getItem('eict.pending') || 'null');
   sessionStorage.removeItem('eict.pending');
   if (params.has('error') || !pending || pending.state !== params.get('state') || Date.now()-pending.time > 600000) {
-    notice('Log masuk dibatalkan atau tamat tempoh. Sila cuba semula.');
+    show('error','Log masuk dibatalkan atau tamat tempoh','Sila cuba semula.');
     return;
   }
   el('login').hidden = true;
-  notice('Mengesahkan akaun Google…');
+  busy('Mengesahkan akaun Google…');
   token = await call('login',{code:params.get('code'),nonce:pending.nonce,verifier:pending.verifier});
   params.delete('code');
-  sessionTimer = setTimeout(() => {reset(); notice(errors.SESSION);},1800000);
+  sessionTimer = setTimeout(() => {reset(); show('error','Sesi tamat','Log masuk semula.');},1800000);
+  busy('Memuatkan dashboard…');
   await refresh();
-  notice('');
+  if (token) dialog.close();
 }
 function options(id, prompt, rows) {
   const input = el(id), old = input.value;
@@ -137,7 +152,7 @@ function render() {
     const note = add(label,'textarea','');
     note.maxLength = 800;
     const button = add(card,'button',done ? 'Selesaikan tiket' : 'Ambil tindakan');
-    button.onclick = () => run(button,async () => {
+    button.onclick = () => run(button,'Mengemas kini tiket…',async () => {
       if (done && note.value.trim().length < 5) throw Error('Masukkan catatan penyelesaian sekurang-kurangnya 5 aksara.');
       await call('update',{id:t.id,expected:t.status,next,note:note.value});
       await afterSave('Status dikemas kini.');
@@ -145,38 +160,43 @@ function render() {
   }
   if (!list.childElementCount) add(list,'p','Tiada tiket untuk dipaparkan.');
 }
-async function afterSave(text) {
-  notice(text);
-  try { await refresh(); }
-  catch { notice(text + ' Muat semula senarai untuk semak rekod.'); }
+async function afterSave(title, body = '') {
+  show('busy',title,body + '\nMemuatkan senarai tiket…');
+  try { if (token) await refresh(); }
+  catch { if (token) body += '\nMuat semula senarai untuk semak rekod.'; }
+  if (!token) body += '\nSesi tamat. Log masuk semula.';
+  show('success',title,body);
 }
 function fail(error) {
-  notice(error instanceof TypeError || error instanceof SyntaxError ? 'Sambungan gagal. Semak senarai tiket sebelum mencuba lagi.' : error.message);
-  el('notice').scrollIntoView({block:'nearest'});
+  const network = error instanceof TypeError || error instanceof SyntaxError || error.name === 'TimeoutError';
+  show('error','Permintaan tidak selesai',network
+    ? 'Semak sambungan internet. Jika anda baru menghantar tiket, semak senarai tiket sebelum cuba lagi.'
+    : error.message);
 }
-async function run(button,task) {
+async function run(button,title,task) {
+  if (dialog.open || button.disabled) return;
   button.disabled = true;
-  notice('Sila tunggu…');
+  busy(title);
   try { await task(); } catch(error) { fail(error); }
-  finally { button.disabled = false; el('notice').scrollIntoView({block:'nearest'}); }
+  finally { button.disabled = false; }
 }
-el('google').onclick = () => run(el('google'),login);
+el('google').onclick = () => run(el('google'),'Membuka Google…',login);
 el('logout').onclick = () => {
   call('logout').catch(() => {});
   reset();
-  notice('Anda telah log keluar.');
+  show('success','Anda telah log keluar.');
 };
 el('location').onchange = assets;
 el('search').oninput = el('status').onchange = render;
-el('refresh').onclick = () => run(el('refresh'),async () => {await refresh(); notice('');});
+el('refresh').onclick = () => run(el('refresh'),'Memuatkan tiket…',async () => {await refresh(); if (token) dialog.close();});
 el('ticket').onsubmit = event => {
   event.preventDefault();
-  run(event.submitter,async () => {
+  run(event.submitter || el('ticket').querySelector('button'),'Menghantar tiket…',async () => {
     const data = Object.fromEntries(['location','category','asset','detail'].map(id => [id,el(id).value]));
     const id = await call('create',data);
     el('ticket').reset();
-    await afterSave('Tiket diterima · ' + id);
+    await afterSave('Tiket berjaya dihantar','Nombor rujukan\n' + id);
   });
 };
-window.addEventListener('pageshow',event => {if (event.persisted) reset();});
+window.addEventListener('pageshow',event => {if (event.persisted) {dialog.close(); reset();}});
 start().catch(error => {reset(); fail(error);});

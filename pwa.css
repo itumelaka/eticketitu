@@ -18,7 +18,7 @@ h2{font-size:1.55rem;margin-bottom:1.35rem}
 #profile{margin:10px 0 0;color:#cce6f7;font-weight:500}
 .desk-art{width:22%;position:absolute;right:2%;bottom:60px;filter:drop-shadow(0 10px 10px #06143138)}
 main{margin-top:-54px}
-section,nav,#notice:not(:empty){background:#fff;border-radius:24px;padding:clamp(20px,3vw,34px);box-shadow:var(--shadow);border:1px solid #ffffff90;margin-bottom:24px;scroll-margin-top:16px}
+section,nav{background:#fff;border-radius:24px;padding:clamp(20px,3vw,34px);box-shadow:var(--shadow);border:1px solid #ffffff90;margin-bottom:24px;scroll-margin-top:16px}
 nav,#counts{display:flex;flex-wrap:wrap;gap:10px}
 nav{background:#f8fdffed;backdrop-filter:blur(16px);padding:10px;border-radius:19px}
 nav a,button{display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;border:1px solid transparent;font:inherit;font-weight:650;border-radius:13px;text-decoration:none;padding:12px 19px;transition:transform .18s,box-shadow .18s,background-color .18s}
@@ -43,8 +43,6 @@ article{padding:clamp(15px,2vw,24px);margin-top:20px;overflow-wrap:anywhere;back
 article p{white-space:pre-wrap}
 summary{cursor:pointer;color:var(--teal);font-weight:650}
 details,small{display:block;margin:10px 0}
-#notice:empty{margin:0}
-#notice:not(:empty){padding:14px 20px;background:#fff4da;color:#744010;border-radius:15px;overflow-wrap:anywhere}
 footer{text-align:center;padding:24px 12px 32px;font-size:.84rem}
 #login{max-width:440px;margin-left:auto;padding:clamp(24px,3.6vw,46px);text-align:center;background:linear-gradient(150deg,#fff,#f6fcff);box-shadow:0 30px 65px -17px #041f4666,0 5px 0 #d4e6f1}
 #login h2{font-size:clamp(1.7rem,3vw,2rem);margin-bottom:12px}
@@ -72,3 +70,22 @@ body:has(#login:not([hidden])) #login{width:47%;margin-right:2%;margin-bottom:60
 }
 @media(max-width:480px){.portal,article button{width:100%}#google{font-size:.92rem}#counts span{font-size:.75rem;padding:7px}nav{gap:4px}nav a{padding:10px 5px}footer{font-size:.76rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Dialog stays in the browser's top layer even when the form is scrolled. */
+body:has(#feedback[open]){overflow:hidden}
+#feedback{position:fixed;inset:0;margin:auto;width:min(360px,90vw);max-height:90dvh;overflow:auto;padding:30px 24px;border:1px solid white;border-radius:30px;text-align:center;color:var(--ink);background:linear-gradient(165deg,#e0f9fb,#fff 62%);box-shadow:inset 0 3px white,0 7px #c9dee9,0 26px 65px #00183166}
+#feedback[open]{animation:arrive .32s cubic-bezier(.2,.85,.35,1.25)}
+#feedback::backdrop{background:#071b39a8;backdrop-filter:blur(5px)}
+#feedback h2{font-size:1.35rem;margin:0}
+#feedback p{margin:10px 0 0;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+#dismiss{min-width:130px;margin-top:22px}
+.figure{display:grid;place-items:center;perspective:340px;padding:6px 0 28px;position:relative}
+.figure img,.figure span{border-radius:22px;box-shadow:0 5px #094368,0 10px 15px #05375a25}
+.figure span{display:grid;place-items:center;width:72px;height:72px;font:bold 42px/1 system-ui;color:white;border-radius:50%;background:radial-gradient(circle at 32% 18%,#54e5c9,#00867d 62%);box-shadow:inset 0 3px 5px #ffffff96,0 5px #006563,0 10px 18px #00656340;animation:arrive .3s ease-out}
+[data-mode=error] .figure span{background:radial-gradient(circle at 32% 18%,#ffa37e,#c03442 65%);box-shadow:0 5px #902136,0 10px 18px #90213633}
+#feedback[data-mode=busy] .figure span,#feedback:not([data-mode=busy]) .figure img{display:none}
+[data-mode=busy] .figure img{animation:floatTicket 1.65s ease-in-out infinite}
+[data-mode=busy] .figure:after{content:"";position:absolute;bottom:12px;width:64px;height:7px;background:#004e6a45;filter:blur(3px);border-radius:50%;animation:shade 1.65s ease-in-out infinite}
+@keyframes arrive{from{opacity:0;transform:translateY(14px) scale(.91)}}
+@keyframes floatTicket{0%,100%{transform:rotateY(-25deg) rotateZ(-9deg)}50%{transform:translateY(-11px) rotateY(27deg) rotateZ(8deg)}}
+@keyframes shade{50%{transform:scaleX(.7);opacity:.45}}
+@media(prefers-reduced-motion:reduce){#feedback[open],#feedback .figure *,#feedback .figure:after{animation:none}}

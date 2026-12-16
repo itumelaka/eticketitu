@@ -6,7 +6,7 @@
 
 [**Buka portal eICT ITU**](https://itumelaka.github.io/eticketitu/) · [Rekod kemajuan](docs/PROGRESS-2026-12-15.md) · [Sejarah versi](CHANGELOG.md)
 
-**Status pada 15 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.2.0** dan Google Apps Script **versi 7**.
+**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.3.0** dan Google Apps Script **versi 7**.
 
 ## Cara lapor dan jejak isu ICT
 

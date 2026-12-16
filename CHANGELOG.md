@@ -1,5 +1,11 @@
 # Sejarah versi eICT ITU
 
+## 6.3.0 — 16 Disember 2026
+
+- Animasi tiket 3D semasa log masuk, memuatkan dashboard, menghantar tiket dan mengemas kini status.
+- Dialog tengah skrin memaparkan nombor tiket atau ralat sehingga ditutup. Mod kurang gerakan menggunakan ikon statik.
+- Cache PWA dikemas kini. Tiada perubahan pada Apps Script.
+
 ## 6.2.0 — 15 Disember 2026
 
 - Memperkenalkan ikon tiket 192 dan 512 piksel, ilustrasi laptop dan header baharu.
