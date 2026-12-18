@@ -50,6 +50,8 @@ document.addEventListener('visibilitychange',tick);
 window.addEventListener('focus',tick);
 let view;
 const errors = {
+  HOLIDAY_DATE:'Pilih tarikh cuti yang sah.',
+  HOLIDAY_LIMIT:'Senarai cuti telah mencapai 500 tarikh.',
   ASSIGNEE:'Hanya juruteknik yang ditugaskan boleh menutup tiket ini.',
   PROOF:'Gambar pembaikan JPEG atau PNG yang sah diperlukan (maksimum 1 MB).',
   ASSIGN_RATE:'Tunggu 20 saat sebelum menukar juruteknik bagi tiket ini.',
@@ -89,6 +91,11 @@ function reset(clear = true) {
   }
   token = '';
   view = null;
+  el('holidaySettings').hidden = true;
+  el('holidaySettings').open = false;
+  el('holidayForm').reset();
+  el('holidayYear').replaceChildren();
+  el('holidayList').replaceChildren();
   el('summary').replaceChildren();
   el('reportsLink').hidden = el('laporan').hidden = true;
   el('fromDay').value = el('toDay').value = '';
@@ -173,6 +180,7 @@ async function refresh(statusOnly = false) {
   if (!current || current !== token) return;
   if (view && view.admin !== data.admin) statusOnly = false;
   view = data;
+  renderHolidays();
   el('profile').textContent = data.name + (data.admin ? ' · Pentadbir ICT' : '');
   el('jump').textContent = el('title').textContent = data.admin ? 'Dashboard Admin ICT' : 'Tiket saya';
   el('filters').hidden = !data.admin;
@@ -535,3 +543,64 @@ async function prepareProof(file) {
   });
   return {mime:image.type,base64};
 }
+
+function renderHolidays() {
+  const enabled = Boolean(view?.admin && Array.isArray(view.holidays));
+  el('holidaySettings').hidden = !enabled;
+  if (!enabled) {
+    el('holidaySettings').open = false;
+    el('holidayYear').replaceChildren();
+    el('holidayList').replaceChildren();
+    return;
+  }
+  const currentYear = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric'}).format(new Date());
+  const years = [...new Set([currentYear,...view.holidays.map(date => date.slice(0,4))])].sort().reverse();
+  const selected = el('holidayYear').value || currentYear;
+  el('holidayYear').replaceChildren(...years.map(year => new Option(year,year)));
+  el('holidayYear').value = years.includes(selected) ? selected : currentYear;
+  renderHolidayDates();
+}
+function renderHolidayDates() {
+  const list = el('holidayList');
+  list.replaceChildren();
+  if (!view?.admin || !Array.isArray(view.holidays)) return;
+  const dates = view.holidays.filter(date => date.slice(0,4) === el('holidayYear').value);
+  if (!dates.length) add(list,'li','Tiada tarikh cuti bagi tahun ini.');
+  for (const date of dates) {
+    const row = add(list,'li','');
+    add(row,'span',dayLabel(date));
+    const button = add(row,'button','Buang');
+    button.type = 'button';
+    button.setAttribute('aria-label','Buang cuti ' + dayLabel(date));
+    button.onclick = () => {
+      if (confirm('Buang ' + dayLabel(date) + ' daripada senarai cuti SLA?')) saveHoliday(button,'remove',date);
+    };
+  }
+}
+function saveHoliday(button,operation,date) {
+  if (!view?.admin) return;
+  run(button,'Menyimpan tetapan cuti…',async () => {
+    const dates = await call('holiday',{operation,date});
+    view.holidays = dates;
+    renderHolidays();
+    if (operation === 'add') {
+      el('holidayDate').value = '';
+      el('holidayYear').value = date.slice(0,4);
+      renderHolidayDates();
+    }
+    let body = dayLabel(date);
+    try { await refresh(true); }
+    catch { body += '\nMuat semula status untuk menyemak kiraan SLA terkini.'; }
+    if (token) show('success','Tetapan cuti disimpan',body);
+  });
+}
+el('holidayYear').onchange = renderHolidayDates;
+el('holidayForm').onsubmit = event => {
+  event.preventDefault();
+  const date = el('holidayDate').value;
+  if (view?.holidays?.includes(date)) {
+    show('error','Tarikh sudah disenaraikan',dayLabel(date));
+    return;
+  }
+  saveHoliday(el('addHoliday'),'add',date);
+};

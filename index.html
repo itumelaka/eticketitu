@@ -10,9 +10,9 @@
 <link rel="icon" href="./assets/ticket-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./assets/ticket-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./pwa.css?v=6.6.0">
-<script src="./pwa.js?v=6.6.0" defer></script>
-<script src="./portal.js?v=6.6.0" defer></script>
+<link rel="stylesheet" href="./pwa.css?v=6.6.1">
+<script src="./pwa.js?v=6.6.1" defer></script>
+<script src="./portal.js?v=6.6.1" defer></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -69,6 +69,16 @@
         </div>
       </div>
 
+      <details id="holidaySettings" hidden>
+        <summary>Tetapan cuti SLA</summary>
+        <p>Tarikh dalam senarai dilangkau semasa mengira SLA. Perubahan juga mengira semula SLA tiket sedia ada.</p>
+        <form id="holidayForm">
+          <label>Tarikh cuti<input id="holidayDate" type="date" min="2000-01-01" max="2099-12-31" required></label>
+          <button id="addHoliday" type="submit">Tambah cuti</button>
+        </form>
+        <label>Tahun<select id="holidayYear"></select></label>
+        <ul id="holidayList" aria-label="Tarikh cuti yang dikecualikan"></ul>
+      </details>
       <div id="tickets"></div>
     </section>
     <section hidden id="laporan">
@@ -85,5 +95,5 @@
   </div>
   <noscript>Aktifkan JavaScript untuk menggunakan portal.</noscript>
 </main>
-<footer>Institut Teknologi Unggas · PWA v6.6.0</footer>
+<footer>Institut Teknologi Unggas · PWA v6.6.1</footer>
 </body></html>
