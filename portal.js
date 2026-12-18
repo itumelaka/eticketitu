@@ -50,6 +50,8 @@ document.addEventListener('visibilitychange',tick);
 window.addEventListener('focus',tick);
 let view;
 const errors = {
+  ASSIGNEE:'Hanya juruteknik yang ditugaskan boleh menutup tiket ini.',
+  PROOF:'Gambar pembaikan JPEG atau PNG yang sah diperlukan (maksimum 1 MB).',
   ASSIGN_RATE:'Tunggu 20 saat sebelum menukar juruteknik bagi tiket ini.',
   ACCOUNT:'Akaun ini tiada dalam senarai staf ITU. Pilih akaun berdaftar.',
   SESSION:'Sesi tamat. Log masuk semula.',
@@ -200,7 +202,9 @@ function render() {
   const list = el('tickets');
   list.replaceChildren();
   const filter = el('status').value, query = el('search').value.trim().toLowerCase();
-  for (const t of view.tickets) {
+  const tickets = view.admin ? [...view.tickets].sort((a,b) =>
+    pendingDeadline(a)-pendingDeadline(b)) : view.tickets;
+  for (const t of tickets) {
     if (view.admin && filter && filter !== t.status) continue;
     if (view.admin && ![t.id,t.reporter,t.email,t.location,t.category,t.detail,t.asset,t.assigned].join(' ').toLowerCase().includes(query)) continue;
     const card = add(list,'article','');
@@ -209,6 +213,13 @@ function render() {
     add(card,'small',[t.reporter,t.category,t.asset].filter(Boolean).join(' · '));
     add(card,'p',t.detail);
     add(card,'small',t.id + ' · ' + t.date);
+    if (t.slaDueAt) {
+      const badge = add(card,'small','');
+      badge.className = 'sla';
+      badge.dataset.ticket = t.id;
+      updateSlaBadge(badge,t);
+    }
+    if (t.firstResponseNote) add(card,'p','Respons pertama — ' + t.firstResponseNote);
     if (t.resolution) add(card,'p','Penyelesaian — ' + t.resolution);
     if (!view.admin) continue;
     add(card,'small','Pelapor · ' + t.email);
@@ -216,17 +227,42 @@ function render() {
     const log = add(card,'details','');
     add(log,'summary','Sejarah tindakan');
     for (const entry of t.history) add(log,'p',[entry.date,entry.status,entry.actor,entry.note].filter(Boolean).join(' · '));
+    if (t.hasRepairProof) {
+      const download = add(card,'button','Muat turun gambar pembaikan');
+      download.onclick = () => run(download,'Memuat turun gambar…',async () => {
+        const proof = await call('proof',{id:t.id});
+        const bytes = Uint8Array.from(atob(proof.base64),letter => letter.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes],{type:proof.mime}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = t.id + (proof.mime === 'image/png' ? '.png' : '.jpg');
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url),60000);
+        dialog.close();
+      });
+    }
     const next = {BAHARU:'DALAM TINDAKAN','DALAM TINDAKAN':'SELESAI'}[t.status];
     if (!next) continue;
     assignment(card,t);
     const done = next === 'SELESAI';
+    if (done && !t.canClose) {
+      add(card,'small',t.assigned ? 'Hanya juruteknik yang ditugaskan boleh menutup tiket.' : 'Tugaskan juruteknik sebelum menutup tiket.');
+      continue;
+    }
+    let picture;
+    if (done) {
+      picture = add(add(card,'label','Gambar bukti pembaikan (wajib)'),'input','');
+      picture.type = 'file';
+      picture.accept = 'image/jpeg,image/png';
+    }
     const label = add(card,'label',(done ? 'Catatan penyelesaian' : 'Catatan tindakan') + ' (dihantar kepada pelapor)');
     const note = add(label,'textarea','');
     note.maxLength = 800;
     const button = add(card,'button',done ? 'Selesaikan tiket' : 'Ambil tindakan');
     button.onclick = () => run(button,'Mengemas kini tiket…',async () => {
-      if (done && note.value.trim().length < 5) throw Error('Masukkan catatan penyelesaian sekurang-kurangnya 5 aksara.');
-      await call('update',{id:t.id,expected:t.status,next,note:note.value});
+      if (note.value.trim().length < 5) throw Error('Masukkan catatan sekurang-kurangnya 5 aksara.');
+      const proof = done ? await prepareProof(picture.files[0]) : undefined;
+      await call('update',{id:t.id,expected:t.status,next,note:note.value,proof});
       await afterSave('Status dikemas kini.');
     });
   }
@@ -411,6 +447,11 @@ function drawReport() {
   const stamp = new Date().toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'});
   add(page,'small','Mengikut tarikh aduan  ·  Dijana ' + stamp + ' MYT');
   if ((from || to) && view.tickets.some(t=>!t.day)) add(page,'p','Rekod tanpa tarikh sah dikecualikan.');
+  const measured = rows.filter(t=>t.firstResponseAt && t.slaDueAt);
+  const met = measured.filter(t=>t.firstResponseAt <= t.slaDueAt).length;
+  const overdue = rows.filter(t=>pendingDeadline(t)<Date.now()).length;
+  const statsLine = measured.length ? Math.round(100*met/measured.length) + '% (' + met + '/' + measured.length + ')' : 'Tiada respons direkod';
+  add(page,'p','Respons dalam sasaran · ' + statsLine + '  |  Belum dijawab dan lewat · ' + overdue);
   const plots = add(page,'div','');
   plots.className = 'plots';
   chart(plots,'Tiket mengikut kategori',tally(rows,t=>t.category));
@@ -428,7 +469,8 @@ function drawReport() {
     const place = add(line,'td',t.location);
     add(place,'small',t.category);
     add(line,'td',techName(t.assigned));
-    add(line,'td',t.status);
+    const status = add(line,'td',t.status);
+    if (t.slaDueAt) add(status,'small',slaStatus(t)[1]);
   }
   if (!rows.length) add(page,'p','Tiada tiket bagi tempoh ini.');
   el('pdf').disabled = false;
@@ -440,3 +482,56 @@ el('reloadReport').onclick = () => run(el('reloadReport'),'Memuatkan laporan…'
   if (token) dialog.close();
 });
 el('pdf').onclick = () => { if (view?.admin && Date.now() < expiresAt) window.print(); };
+
+function pendingDeadline(t) {
+  return !t.firstResponseAt && t.status !== 'SELESAI' && t.slaDueAt ? t.slaDueAt : Infinity;
+}
+function slaStatus(t, now = Date.now()) {
+  if (t.firstResponseAt) return t.firstResponseAt <= t.slaDueAt
+    ? ['met','Respons dalam SLA'] : ['late','Respons lewat'];
+  if (t.status === 'SELESAI') return ['unknown','Respons pertama tiada dalam rekod'];
+  if (now > t.slaDueAt) return ['late','Belum dijawab · lewat'];
+  if (t.slaDueAt - now <= 30*60*1000) return ['soon','Hampir tamat SLA'];
+  return ['pending','Menunggu respons'];
+}
+function updateSlaBadge(badge,t) {
+  const [state,label] = slaStatus(t);
+  const stamp = new Date(t.firstResponseAt || t.slaDueAt).toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'});
+  badge.dataset.sla = state;
+  badge.textContent = label + (state === 'unknown' ? '' :
+    ' · ' + (t.firstResponseAt ? 'Dijawab ' : 'Tarikh akhir ') + stamp + ' MYT');
+}
+setInterval(() => {
+  if (!view) return;
+  const byId = new Map(view.tickets.map(ticket => [ticket.id,ticket]));
+  for (const badge of el('tickets').querySelectorAll('[data-ticket]')) {
+    const ticket = byId.get(badge.dataset.ticket);
+    if (ticket) updateSlaBadge(badge,ticket);
+  }
+},30000);
+async function prepareProof(file) {
+  if (!file || !['image/jpeg','image/png'].includes(file.type)) throw Error(errors.PROOF);
+  let image = file;
+  if (file.size > 1048576) {
+    const bitmap = await createImageBitmap(file).catch(() => { throw Error(errors.PROOF); });
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
+    canvas.width = Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height = Math.max(1,Math.round(bitmap.height*scale));
+    const ctx = canvas.getContext('2d',{alpha:false});
+    try {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    } finally { bitmap.close(); }
+    image = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.76));
+  }
+  if (!image || image.size > 1048576) throw Error(errors.PROOF);
+  const base64 = await new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(Error('Gambar tidak dapat dibaca.'));
+    reader.readAsDataURL(image);
+  });
+  return {mime:image.type,base64};
+}

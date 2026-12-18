@@ -6,7 +6,7 @@
 
 [**Buka portal eICT ITU**](https://itumelaka.github.io/eticketitu/) · [Rekod kemajuan](docs/PROGRESS-2026-12-15.md) · [Sejarah versi](CHANGELOG.md)
 
-**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.5.2** dan Google Apps Script **versi 9**.
+**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.6.0** dan Google Apps Script **versi 10**.
 
 ## Cara lapor dan jejak isu ICT
 
@@ -46,3 +46,9 @@ Buka **Laporan** untuk menapis tarikh aduan dan menyemak pecahan tiket. Pilih **
 ## Hak cipta
 
 Hak Cipta Terpelihara © ICT, Institut Teknologi Unggas, Jabatan Perkhidmatan Veterinar.
+
+## Sasaran respons pertama dan bukti pembaikan
+
+- Sasaran operasi ialah 2 jam kerja. Tetapan awal Isnin–Jumaat, 08:00–17:00 MYT. Masukkan tarikh cuti yang diperlukan dalam Script Property `SLA_HOLIDAYS` sebagai senarai YYYY-MM-DD dipisahkan koma.
+- Masa respons pertama direkod melalui catatan **Ambil tindakan**, dan catatan itu dipaparkan kepada pelapor. Resit automatik dan tugasan juruteknik tidak dikira. Laporan mengira peratus dalam sasaran daripada tiket yang telah mendapat respons dan mempunyai tarikh sah.
+- Admin perlu memilih juruteknik sebelum penutupan. Juruteknik yang ditugaskan perlu menghantar catatan bersama gambar JPEG atau PNG, maksimum 1 MiB selepas pemampatan. Bukti disimpan dalam tab persendirian `BUKTI_PEMBAIKAN` dan boleh dimuat turun oleh admin melalui kad tiket.

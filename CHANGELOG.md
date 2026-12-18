@@ -1,5 +1,10 @@
 # Sejarah versi eICT ITU
 
+## 6.6.0
+
+- Paparkan tarikh akhir dan pencapaian respons pertama dalam portal serta laporan.
+- Wajibkan juruteknik yang ditugaskan melampirkan gambar ketika menutup tiket.
+
 ## 6.5.2 — 16 Disember 2026
 
 - Apps Script 9 menggunakan nombor ICT-TROUBLE-0001 dan seterusnya. Nombor tiket dan rujukan sejarah diselaraskan.

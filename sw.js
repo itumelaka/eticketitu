@@ -1,5 +1,5 @@
-const cacheName = 'eict-itu-shell-v6.5.2';
-const shellFiles = ['./', './pwa.css?v=6.5.2', './pwa.js?v=6.5.2', './portal.js?v=6.5.2', './manifest.webmanifest', './assets/ticket-192.png', './assets/ticket-512.png', './assets/desk.svg']
+const cacheName = 'eict-itu-shell-v6.6.0';
+const shellFiles = ['./', './pwa.css?v=6.6.0', './pwa.js?v=6.6.0', './portal.js?v=6.6.0', './manifest.webmanifest', './assets/ticket-192.png', './assets/ticket-512.png', './assets/desk.svg']
   .map((path) => new URL(path, self.registration.scope).href);
 
 

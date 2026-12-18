@@ -178,3 +178,9 @@ body:has(#feedback[open]){overflow:hidden}
 @media(max-width:540px){#tabs{gap:3px;padding:6px}#tabs a{padding:10px 3px;font-size:.8rem}}
 
 #summary td strong{display:block;margin-top:3px;font-weight:650;font-size:.94em}
+
+.sla{width:fit-content;margin:8px 0;padding:4px 10px;border-radius:8px;font-weight:650;color:#0c475a;background:#e5f5fa}
+.sla[data-sla=late]{color:#8e2636;background:#ffeaed}
+.sla[data-sla=soon]{color:#664009;background:#fff1d1}
+.sla[data-sla=met]{color:#145345;background:#dff4eb}
+.sla[data-sla=unknown]{color:#485b6e;background:#eef2f6}
