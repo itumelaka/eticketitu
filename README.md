@@ -8,6 +8,10 @@
 
 **Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.6.1** dan Google Apps Script **versi 11**.
 
+## SLA KPKM / ITU (release candidate)
+
+Pemilik telah menerima baseline KPKM: respons 2 jam serta jangka masa 7/30 hari bekerja mengikut keperluan alat ganti. Rujuk [spesifikasi SLA dan checklist release](docs/SLA-KPKM-ITU.md). RC v6.7.0 membetulkan KPI respons dan menyediakan modul pengiraan; integrasi backend/ujian penerimaan belum selesai. Production kekal v6.6.1.
+
 ## Cara lapor dan jejak isu ICT
 
 1. Pilih **Log masuk dengan Google** dan gunakan akaun yang berdaftar dengan ITU.

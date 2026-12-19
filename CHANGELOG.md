@@ -1,5 +1,12 @@
 # Sejarah versi eICT ITU
 
+## 6.7.0-rc — 19 Disember 2026 (belum deploy)
+
+- Baseline KPKM: respons 2 jam, penyelesaian 7/30 hari bekerja mengikut alat ganti; sasaran dalaman P1–P4 berasingan.
+- KPI respons mengambil kira deadline cohort, aduan terbuka lewat, pending, unknown dan excluded.
+- Modul SLA bebas dependency, ujian unit, paparan resolution apabila disokong oleh backend, dan versi cache PWA diselaraskan.
+- Backend belum disepadukan; lihat [checklist](docs/SLA-KPKM-ITU.md). Production kekal v6.6.1.
+
 ## 6.6.0
 
 - Paparkan tarikh akhir dan pencapaian respons pertama dalam portal serta laporan.

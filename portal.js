@@ -227,6 +227,11 @@ function render() {
       badge.dataset.ticket = t.id;
       updateSlaBadge(badge,t);
     }
+    if (Number.isFinite(t.kpkmResolutionDueAt) && t.kpkmResolutionDueAt > 0) {
+      const state = SlaPolicy.outcome(t,'kpkmResolutionDueAt','resolvedAt',Date.now());
+      const status = {met:'Selesai dalam sasaran',late:'Penyelesaian lewat',pending:'Menunggu penyelesaian',unknown:'Tidak dapat dinilai',excluded:'Dikecualikan'}[state];
+      add(card,'small','SLA penyelesaian KPKM · '+status+' · Tarikh akhir '+new Date(t.kpkmResolutionDueAt).toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'})+' MYT');
+    }
     if (t.firstResponseNote) add(card,'p','Respons pertama — ' + t.firstResponseNote);
     if (t.resolution) add(card,'p','Penyelesaian — ' + t.resolution);
     if (!view.admin) continue;
@@ -455,11 +460,22 @@ function drawReport() {
   const stamp = new Date().toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'});
   add(page,'small','Mengikut tarikh aduan  ·  Dijana ' + stamp + ' MYT');
   if ((from || to) && view.tickets.some(t=>!t.day)) add(page,'p','Rekod tanpa tarikh sah dikecualikan.');
-  const measured = rows.filter(t=>t.firstResponseAt && t.slaDueAt);
-  const met = measured.filter(t=>t.firstResponseAt <= t.slaDueAt).length;
-  const overdue = rows.filter(t=>pendingDeadline(t)<Date.now()).length;
-  const statsLine = measured.length ? Math.round(100*met/measured.length) + '% (' + met + '/' + measured.length + ')' : 'Tiada respons direkod';
-  add(page,'p','Respons dalam sasaran · ' + statsLine + '  |  Belum dijawab dan lewat · ' + overdue);
+  add(page,'h3','Pematuhan SLA KPKM / ITU');
+  const now = Date.now();
+  const sla = SlaPolicy.summary(view.tickets,{from,to,now});
+  const rate = s => s.percent === null ? 'N/A' : s.percent.toFixed(2)+'% ('+s.met+'/'+s.eligible+')';
+  add(page,'p','Respons pertama (2 jam operasi) · '+rate(sla));
+  add(page,'small','Kohort tarikh akhir (MYT), termasuk tiket masih terbuka yang lewat; belum sampai deadline: '+sla.pending+' · Tidak dapat dinilai: '+sla.unknown+' · Dikecualikan: '+sla.excluded+' · Belum dijawab dan lewat: '+sla.openOverdue);
+  if (view.tickets.some(t => Number.isFinite(t.kpkmResolutionDueAt) && t.kpkmResolutionDueAt>0)) {
+    const resolution = SlaPolicy.summary(view.tickets,{dueKey:'kpkmResolutionDueAt',completedKey:'resolvedAt',from,to,now});
+    add(page,'p','Penyelesaian KPKM (7 / 30 hari bekerja) · '+rate(resolution));
+    add(page,'small','Belum sampai deadline: '+resolution.pending+' · Tidak dapat dinilai: '+resolution.unknown+' · Dikecualikan: '+resolution.excluded+' · Terbuka dan lewat: '+resolution.openOverdue);
+  } else {
+    add(page,'p','Penyelesaian KPKM (7 / 30 hari bekerja) · N/A — backend belum membekalkan deadline penyelesaian.');
+  }
+  const closed = rows.filter(t=>t.status==='SELESAI');
+  const proofCount = closed.filter(t=>t.hasRepairProof===true).length;
+  add(page,'p','Bukti gambar direkod (tiket selesai dalam senarai tarikh aduan) · '+(closed.length ? (100*proofCount/closed.length).toFixed(2)+'% ('+proofCount+'/'+closed.length+')' : 'N/A'));
   const plots = add(page,'div','');
   plots.className = 'plots';
   chart(plots,'Tiket mengikut kategori',tally(rows,t=>t.category));
