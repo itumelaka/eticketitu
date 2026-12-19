@@ -6,7 +6,11 @@
 
 [**Buka portal eICT ITU**](https://itumelaka.github.io/eticketitu/) · [Rekod kemajuan](docs/PROGRESS-2026-12-15.md) · [Sejarah versi](CHANGELOG.md)
 
-**Status pada 16 Disember 2026** — Portal sudah beroperasi di GitHub Pages dengan PWA **v6.6.1** dan Google Apps Script **versi 11**.
+**Keluaran 19 Disember 2026** — PWA **v6.7.0** dan Google Apps Script **versi 12** (deployment asal dikekalkan).
+
+## SLA KPKM / ITU
+
+Pemilik telah menerima baseline KPKM: respons 2 jam serta jangka masa 7/30 hari bekerja mengikut keperluan alat ganti. Rujuk [spesifikasi SLA dan checklist release](docs/SLA-KPKM-ITU.md). v6.7.0 mengintegrasikan klasifikasi admin P1–P4, keperluan alat ganti, SLA resolusi, KPI dan eskalasi lima minit. Ujian automatik lulus; penerimaan hujung-ke-hujung live masih diperlukan.
 
 ## Cara lapor dan jejak isu ICT
 

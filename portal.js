@@ -50,6 +50,8 @@ document.addEventListener('visibilitychange',tick);
 window.addEventListener('focus',tick);
 let view;
 const errors = {
+  SLA_TRIAGE:'Tetapkan prioriti dan klasifikasi alat ganti sebelum menyelesaikan tiket.',
+  SLA_CONFIG:'Tetapan SLA tidak sah. Hubungi PIC ICT.',
   HOLIDAY_DATE:'Pilih tarikh cuti yang sah.',
   HOLIDAY_LIMIT:'Senarai cuti telah mencapai 500 tarikh.',
   ASSIGNEE:'Hanya juruteknik yang ditugaskan boleh menutup tiket ini.',
@@ -227,6 +229,20 @@ function render() {
       badge.dataset.ticket = t.id;
       updateSlaBadge(badge,t);
     }
+    if (Number.isFinite(t.kpkmResolutionDueAt) && t.kpkmResolutionDueAt > 0) {
+      const state = SlaPolicy.outcome(t,'kpkmResolutionDueAt','resolvedAt',Date.now());
+      const status = {met:'Selesai dalam sasaran',late:'Penyelesaian lewat',pending:'Menunggu penyelesaian',unknown:'Tidak dapat dinilai',excluded:'Dikecualikan'}[state];
+      add(card,'small','SLA penyelesaian KPKM · '+status+' · Tarikh akhir '+new Date(t.kpkmResolutionDueAt).toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'})+' MYT');
+    }
+    if (t.priority) add(card,'small','Prioriti ITU · '+t.priority+' · '+({WITH_PARTS:'Dengan alat ganti',WITHOUT_PARTS:'Tanpa alat ganti',UNCLASSIFIED:'Belum diklasifikasikan'}[t.partsClass]||'Belum diklasifikasikan'));
+    if (Number.isFinite(t.priorityResponseDueAt)&&t.priorityResponseDueAt>0) {
+      const status=SlaPolicy.outcome(t,'priorityResponseDueAt','firstResponseAt',Date.now());
+      add(card,'small','Respons ITU · '+({met:'Dalam sasaran',late:'Lewat',pending:'Menunggu',unknown:'N/A',excluded:'Dikecualikan'}[status]));
+    }
+    if (Number.isFinite(t.priorityResolutionDueAt)&&t.priorityResolutionDueAt>0) {
+      const status=SlaPolicy.outcome(t,'priorityResolutionDueAt','resolvedAt',Date.now());
+      add(card,'small','Penyelesaian ITU · '+({met:'Dalam sasaran',late:'Lewat',pending:'Menunggu',unknown:'N/A',excluded:'Dikecualikan'}[status])+' · Tarikh akhir '+new Date(t.priorityResolutionDueAt).toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'})+' MYT');
+    }
     if (t.firstResponseNote) add(card,'p','Respons pertama — ' + t.firstResponseNote);
     if (t.resolution) add(card,'p','Penyelesaian — ' + t.resolution);
     if (!view.admin) continue;
@@ -252,9 +268,14 @@ function render() {
     const next = {BAHARU:'DALAM TINDAKAN','DALAM TINDAKAN':'SELESAI'}[t.status];
     if (!next) continue;
     assignment(card,t);
+    if (Number.isInteger(t.slaRevision)) triage(card,t);
     const done = next === 'SELESAI';
     if (done && !t.canClose) {
       add(card,'small',t.assigned ? 'Hanya juruteknik yang ditugaskan boleh menutup tiket.' : 'Tugaskan juruteknik sebelum menutup tiket.');
+      continue;
+    }
+    if (done && Number.isInteger(t.slaRevision) && (!t.priority || !['WITH_PARTS','WITHOUT_PARTS'].includes(t.partsClass))) {
+      add(card,'small','Tetapkan prioriti dan klasifikasi alat ganti dahulu sebelum menyelesaikan tiket.');
       continue;
     }
     let picture;
@@ -316,6 +337,23 @@ el('ticket').onsubmit = event => {
 };
 function techName(email) {
   return (view.technicians || []).find(t => t.email === email)?.name || email || 'Belum ditugaskan';
+}
+function triage(card,t) {
+  const details=add(card,'details','');
+  add(details,'summary','Tetapan SLA / triage');
+  const priority=add(add(details,'label','Prioriti ITU'),'select','');
+  for(const [label,value] of [['Pilih prioriti',''],['P1 — Kritikal','P1'],['P2 — Tinggi','P2'],['P3 — Normal','P3'],['P4 — Rendah','P4']]) priority.add(new Option(label,value));
+  priority.value=t.priority||'';
+  const parts=add(add(details,'label','Klasifikasi KPKM'),'select','');
+  for(const [label,value] of [['Belum diklasifikasikan','UNCLASSIFIED'],['Tanpa alat ganti — 7 hari bekerja','WITHOUT_PARTS'],['Dengan alat ganti — 30 hari bekerja','WITH_PARTS']]) parts.add(new Option(label,value));
+  parts.value=t.partsClass||'UNCLASSIFIED';
+  const reason=add(add(details,'label','Alasan triage / perubahan'),'textarea','');reason.maxLength=500;
+  const save=add(details,'button','Simpan triage SLA');
+  save.onclick=()=>run(save,'Menyimpan triage…',async()=>{
+    if(!priority.value||reason.value.trim().length<5)throw Error('Pilih prioriti dan isi alasan sekurang-kurangnya 5 aksara.');
+    await call('slaTriage',{id:t.id,expected:t.status,revision:t.slaRevision,priority:priority.value,partsClass:parts.value,reason:reason.value});
+    await afterSave('Triage SLA disimpan');
+  });
 }
 function assignment(card,t) {
   if (!view.admin || !view.technicians?.length) return;
@@ -455,11 +493,26 @@ function drawReport() {
   const stamp = new Date().toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'});
   add(page,'small','Mengikut tarikh aduan  ·  Dijana ' + stamp + ' MYT');
   if ((from || to) && view.tickets.some(t=>!t.day)) add(page,'p','Rekod tanpa tarikh sah dikecualikan.');
-  const measured = rows.filter(t=>t.firstResponseAt && t.slaDueAt);
-  const met = measured.filter(t=>t.firstResponseAt <= t.slaDueAt).length;
-  const overdue = rows.filter(t=>pendingDeadline(t)<Date.now()).length;
-  const statsLine = measured.length ? Math.round(100*met/measured.length) + '% (' + met + '/' + measured.length + ')' : 'Tiada respons direkod';
-  add(page,'p','Respons dalam sasaran · ' + statsLine + '  |  Belum dijawab dan lewat · ' + overdue);
+  add(page,'h3','Pematuhan SLA KPKM / ITU');
+  const now = Date.now();
+  const sla = SlaPolicy.summary(view.tickets,{from,to,now});
+  const rate = s => s.percent === null ? 'N/A' : s.percent.toFixed(2)+'% ('+s.met+'/'+s.eligible+')';
+  add(page,'p','Respons pertama (2 jam operasi) · '+rate(sla));
+  add(page,'small','Kohort tarikh akhir (MYT), termasuk tiket masih terbuka yang lewat; belum sampai deadline: '+sla.pending+' · Tidak dapat dinilai: '+sla.unknown+' · Dikecualikan: '+sla.excluded+' · Belum dijawab dan lewat: '+sla.openOverdue);
+  if (view.tickets.some(t => Number.isFinite(t.kpkmResolutionDueAt) && t.kpkmResolutionDueAt>0)) {
+    const resolution = SlaPolicy.summary(view.tickets,{dueKey:'kpkmResolutionDueAt',completedKey:'resolvedAt',from,to,now});
+    add(page,'p','Penyelesaian KPKM (7 / 30 hari bekerja) · '+rate(resolution));
+    add(page,'small','Belum sampai deadline: '+resolution.pending+' · Tidak dapat dinilai: '+resolution.unknown+' · Dikecualikan: '+resolution.excluded+' · Terbuka dan lewat: '+resolution.openOverdue);
+  } else {
+    add(page,'p','Penyelesaian KPKM (7 / 30 hari bekerja) · N/A — backend belum membekalkan deadline penyelesaian.');
+  }
+  for (const [label,dueKey,completedKey] of [['Respons prioriti ITU','priorityResponseDueAt','firstResponseAt'],['Penyelesaian prioriti ITU','priorityResolutionDueAt','resolvedAt']]) {
+    const result=SlaPolicy.summary(view.tickets,{dueKey,completedKey,from,to,now});
+    add(page,'p',label+' · '+rate(result)+' · Pending '+result.pending+' · N/A '+result.unknown+' · Terbuka lewat '+result.openOverdue);
+  }
+  const closed = rows.filter(t=>t.status==='SELESAI');
+  const proofCount = closed.filter(t=>t.hasRepairProof===true).length;
+  add(page,'p','Bukti gambar direkod (tiket selesai dalam senarai tarikh aduan) · '+(closed.length ? (100*proofCount/closed.length).toFixed(2)+'% ('+proofCount+'/'+closed.length+')' : 'N/A'));
   const plots = add(page,'div','');
   plots.className = 'plots';
   chart(plots,'Tiket mengikut kategori',tally(rows,t=>t.category));

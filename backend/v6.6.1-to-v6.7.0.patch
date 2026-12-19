@@ -1,0 +1,305 @@
+--- Code.gs
++++ Code.gs
+@@ -6,7 +6,7 @@
+   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+ }
+ function doGet() {
+-  return json_({service:'eICT ITU',version:'6.6.1'});
++  return json_({service:'eICT ITU',version:'6.7.0'});
+ }
+ function doPost(e) {
+   try {
+@@ -23,6 +23,7 @@
+       switch (action) {
+         case 'holiday': result = changeHoliday_(token,data); break;
+         case 'dashboard': result = dashboard(token); break;
++        case 'slaTriage': result = slaTriage_(token,data); break;
+         case 'assign': result = assignTicket_(token, data); break;
+         case 'create': result = createTicket(token, data); break;
+         case 'update': updateTicket(token, data.id, data.expected, data.next, data.note, data.proof); break;
+@@ -33,7 +34,7 @@
+     }
+     return json_({ok:true,result});
+   } catch (error) {
+-    const allowed = ['HOLIDAY_DATE','HOLIDAY_LIMIT','PROOF','ASSIGNEE','ASSIGN_RATE','REQUEST','ACCOUNT','SESSION','CLAIMS','CODE','RATE','CONFLICT','INPUT','FORBIDDEN'];
++    const allowed = ['SLA_TRIAGE','SLA_CONFIG','HOLIDAY_DATE','HOLIDAY_LIMIT','PROOF','ASSIGNEE','ASSIGN_RATE','REQUEST','ACCOUNT','SESSION','CLAIMS','CODE','RATE','CONFLICT','INPUT','FORBIDDEN'];
+     return json_({ok:false,error:allowed.includes(error.message) ? error.message : 'SERVER'});
+   }
+ }
+@@ -147,10 +148,12 @@
+   const labels = new Map(options.categories);
+   const sheet = sheet_('TIKET');
+   const count = sheet.getLastRow()-1;
+-  const dates = new Map();
++  const dates = new Map(), resolvedDates = new Map(), slaMeta = slaRows_();
+   if (count > 0) {
+-    for (const [id,,date] of sheet.getRange(2,2,count,3).getValues()) {
++    for (const r of sheet.getRange(2,1,count,18).getValues()) {
++      const id=r[1],date=r[3];
+       if (date instanceof Date && Number.isFinite(date.getTime())) dates.set(id,date);
++      if (r[17] instanceof Date && Number.isFinite(r[17].getTime())) resolvedDates.set(id,r[17]);
+     }
+   }
+   const tickets = rows_('TIKET').filter(row => row[1] && (user.admin || value_(row[7]).toLowerCase() === user.email)).reverse()
+@@ -158,7 +161,7 @@
+       const created = dates.get(row[1]);
+       const candidate = responses.get(row[1]);
+       const first = created && candidate && candidate.at >= created.getTime() ? candidate : null;
+-      return {slaDueAt:created ? responseDeadline_(created.getTime(),holidays) : null,
++      return {...slaView_(created,resolvedDates.get(row[1]),row[13],slaMeta.get(row[1]),[...holidays]),
+         canClose:user.admin && Boolean(row[15]) && gmailKey_(row[15]) === gmailKey_(user.email),
+         hasRepairProof:user.admin && row[13] === STATES[2] && row[14] === 'PROOF:' + row[1],
+         firstResponseAt:first ? first.at : null, firstResponseNote:first ? first.note : '', id: row[1], location: row[8], detail: row[11], status: row[13], date: row[3], day: user.admin && created ? Utilities.formatDate(created,'Asia/Kuala_Lumpur','yyyy-MM-dd') : '', reporter: user.admin ? row[5] : '', category: labels.get(row[10]) || row[10], asset: row[9],
+@@ -268,7 +271,10 @@
+     if (closing) {
+       if (!existing[2] || gmailKey_(existing[2]) !== gmailKey_(user.email)) throw Error('ASSIGNEE');
+       validateProof_(proof);
++      const triage=slaRows_().get(id);
++      if(!triage||!SlaPolicy.targetFor(triage.values[1])||!SlaPolicy.kpkmResolutionMinutes(triage.values[2])) throw Error('SLA_TRIAGE');
+       saveProof_(id,proof);
++      slaFreeze_(id,sheet.getRange(row,4).getValue(),new Date());
+     }
+     const now = new Date();
+     sheet.getRange(row, 14, 1, 5).setValues([[next, closing ? 'PROOF:' + id : existing[1], existing[2] || literal_(user.email), now, next === STATES[2] ? now : '']]);
+@@ -431,3 +437,241 @@
+   });
+ }
+ 
++/* eTicket ICT — pure, dependency-free KPKM/ITU SLA rules. No access or mutation. */
++'use strict';
++var SlaPolicy = (() => {
++  const MIN = 60000, DAY = 86400000, MYT = 8 * 60 * MIN;
++  const RESPONSE_BASELINE = 120;
++  const TARGETS = Object.freeze({P1: Object.freeze([30,240]), P2: Object.freeze([60,540]), P3: Object.freeze([120,1620]), P4: Object.freeze([120,2700])});
++  const finite = n => typeof n === 'number' && Number.isFinite(n) && n > 0;
++  function dayKey(ms) { return new Date(ms + MYT).toISOString().slice(0,10); }
++  function dayStart(ms) { return Math.floor((ms + MYT) / DAY) * DAY - MYT; }
++  function validDate(s) {
++    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
++    const n = Date.parse(s+'T00:00:00Z');
++    return Number.isFinite(n) && new Date(n).toISOString().slice(0,10) === s;
++  }
++  function calendar(holidays) {
++    if (!Array.isArray(holidays) || !holidays.every(validDate)) throw new TypeError('Invalid holiday calendar');
++    return new Set(holidays);
++  }
++  function slot(day, holidays) {
++    const weekday = new Date(day + MYT).getUTCDay();
++    return weekday > 0 && weekday < 6 && !holidays.has(dayKey(day)) ? [day+8*60*MIN, day+17*60*MIN] : null;
++  }
++  function checkRange(start,end) {
++    if (!finite(start) || !finite(end) || end < start || end-start > DAY*3660) throw new RangeError('Invalid SLA time range');
++  }
++  function businessMinutes(start,end,days) {
++    checkRange(start,end);
++    const holidays = calendar(days);
++    let elapsed = 0;
++    for (let day=dayStart(start); day <= end; day+=DAY) {
++      const s=slot(day,holidays);
++      if (s) elapsed+=Math.max(0,Math.min(end,s[1])-Math.max(start,s[0]));
++    }
++    return elapsed/MIN;
++  }
++  function deadline(start,minutes,days) {
++    if (!finite(start) || !Number.isFinite(minutes) || minutes<0 || minutes>540*3660) throw new RangeError('Invalid SLA target');
++    const holidays=calendar(days);
++    if (minutes===0) return start;
++    let remaining=minutes*MIN;
++    for (let day=dayStart(start),i=0; i<3660; day+=DAY,i++) {
++      const s=slot(day,holidays);
++      if (!s) continue;
++      const begin=Math.max(start,s[0]), available=Math.max(0,s[1]-begin);
++      if (available===0) continue;
++      if (remaining<=available) return begin+remaining;
++      remaining-=available;
++    }
++    throw new RangeError('SLA target outside supported calendar');
++  }
++  // Resolution needs explicit server-authorised classification, not inference from category or free text.
++  function kpkmResolutionMinutes(parts) {
++    if (parts === 'WITHOUT_PARTS') return 7*540;
++    if (parts === 'WITH_PARTS') return 30*540;
++    return null;
++  }
++  function targetFor(priority) { return Object.prototype.hasOwnProperty.call(TARGETS,priority) ? TARGETS[priority] : null; }
++  function outcome(ticket, dueKey, completedKey, now) {
++    const due=ticket[dueKey], completed=ticket[completedKey];
++    if (!finite(due)) return 'unknown';
++    if (['DIBATALKAN','DUPLICATE'].includes(ticket.status)) return 'excluded';
++    if (completed != null && completed !== '' && completed !== 0) {
++      if (!finite(completed) || completed > now) return 'unknown';
++      return completed<=due ? 'met':'late';
++    }
++    if (['SELESAI','DITUTUP'].includes(ticket.status)) return 'unknown';
++    return now>due ? 'late':'pending';
++  }
++  // Cohort: server-supplied deadline in MYT, not ticket creation date.
++  function summary(rows,{dueKey='slaDueAt',completedKey='firstResponseAt',from='',to='',now=Date.now()}={}) {
++    if (!finite(now) || (from&&!validDate(from)) || (to&&!validDate(to)) || (from&&to&&from>to)) throw new RangeError('Invalid report date');
++    const result={met:0,late:0,pending:0,unknown:0,excluded:0,notInPeriod:0,openOverdue:0};
++    for (const t of rows) {
++      const due=t[dueKey];
++      if (finite(due) && ((from&&dayKey(due)<from)||(to&&dayKey(due)>to))) {result.notInPeriod++;continue;}
++      const state=outcome(t,dueKey,completedKey,now);
++      result[state]++;
++      if(state==='late' && !t[completedKey]) result.openOverdue++;
++    }
++    result.eligible=result.met+result.late;
++    result.percent=result.eligible?100*result.met/result.eligible:null;
++    return result;
++  }
++  function escalation(elapsed,target,complete=false) {
++    if (complete) return null;
++    if (!Number.isFinite(elapsed)||elapsed<0||!Number.isFinite(target)||target<=0) throw new RangeError('Invalid escalation input');
++    return elapsed>target?'BREACH':elapsed>=target*.8?'WARNING_80':elapsed>=target*.5?'REMINDER_50':null;
++  }
++  return Object.freeze({RESPONSE_BASELINE,TARGETS,dayKey,validDate,businessMinutes,deadline,kpkmResolutionMinutes,targetFor,outcome,summary,escalation});
++})();
++
++
++
++/* SLA v6.7 integration, backed by SLA_TIKET metadata and SLA_ALERT_LOG. */
++const SLA_HEADERS_ = ['TICKET_ID','PRIORITY','PARTS_CLASS','TRIAGE_AT','TRIAGE_BY','REVISION','RESPONSE_DUE','PRIORITY_RESPONSE_DUE','KPKM_RESOLUTION_DUE','PRIORITY_RESOLUTION_DUE','CALENDAR_VERSION','FROZEN_AT'];
++function slaSheet_(name, headers, create) {
++  const db=SpreadsheetApp.openById(DB);
++  let s=db.getSheetByName(name);
++  if (!s && create) { s=db.insertSheet(name); s.getRange(1,1,1,headers.length).setValues([headers]); }
++  if (!s) return null;
++  const h=s.getRange(1,1,1,headers.length).getDisplayValues()[0];
++  if (headers.some((v,i)=>h[i]!==v)) throw Error('SLA_CONFIG');
++  return s;
++}
++function slaRows_() {
++  const sheet=slaSheet_('SLA_TIKET',SLA_HEADERS_,false);
++  const result=new Map();
++  if (!sheet || sheet.getLastRow()<2) return result;
++  const rows=sheet.getRange(2,1,sheet.getLastRow()-1,SLA_HEADERS_.length).getValues();
++  rows.forEach((row,i)=>{
++    if (!row[0]) return;
++    if (result.has(String(row[0]))) throw Error('SLA_CONFIG');
++    result.set(String(row[0]),{row:i+2,values:row});
++  });
++  return result;
++}
++function slaTime_(v) { return v instanceof Date ? v.getTime() : typeof v==='number'&&Number.isFinite(v)&&v>0?v:null; }
++function slaCalendarVersion_(holidays) { return hash_([...holidays].sort().join(',')); }
++function slaDeadlines_(created, priority, parts, holidays) {
++  const c=slaTime_(created), targets=SlaPolicy.targetFor(priority), partsTarget=SlaPolicy.kpkmResolutionMinutes(parts);
++  if(!c) return [null,null,null,null];
++  return [SlaPolicy.deadline(c,120,[...holidays]),targets?SlaPolicy.deadline(c,targets[0],[...holidays]):null,
++    partsTarget===null?null:SlaPolicy.deadline(c,partsTarget,[...holidays]),targets?SlaPolicy.deadline(c,targets[1],[...holidays]):null];
++}
++function slaView_(created, resolved, state, meta, holidays) {
++  const v=meta?.values||[];
++  const closed=state===STATES[2];
++  const frozen=closed&&slaTime_(v[11]);
++  const deadlines=frozen?v.slice(6,10).map(slaTime_):slaDeadlines_(created,v[1],v[2],holidays);
++  return {priority:v[1]||'',partsClass:v[2]||'',slaRevision:Number(v[5])||0,
++    slaDueAt:deadlines[0],priorityResponseDueAt:deadlines[1],kpkmResolutionDueAt:deadlines[2],
++    priorityResolutionDueAt:deadlines[3],resolvedAt:closed?slaTime_(resolved):null,slaFrozen:Boolean(frozen)};
++}
++function slaTriage_(token,data) {
++  const user=session_(token);
++  if (!user.admin) throw Error('FORBIDDEN');
++  if (!data||typeof data.id!=='string'||data.id.length>160||!SlaPolicy.targetFor(data.priority)||
++      !['WITHOUT_PARTS','WITH_PARTS','UNCLASSIFIED'].includes(data.partsClass)||
++      !Number.isInteger(data.revision)||data.revision<0||
++      typeof data.reason!=='string'||value_(data.reason).length<5||value_(data.reason).length>500) throw Error('INPUT');
++  return locked_(()=>{
++    const rows=rows_('TIKET'), ix=rows.findIndex(r=>r[1]===data.id);
++    if(ix<0||rows.filter(r=>r[1]===data.id).length!==1) throw Error('INPUT');
++    const ticket=rows[ix], sheet=sheet_('TIKET');
++    if(ticket[13]===STATES[2]||ticket[13]!==data.expected) throw Error('CONFLICT');
++    const created=sheet.getRange(ix+2,4).getValue();
++    if(!slaTime_(created)) throw Error('INPUT');
++    const old=slaRows_().get(data.id), rev=Number(old?.values[5])||0;
++    if (rev!==data.revision) throw Error('CONFLICT');
++    const holidays=holidayDates_(PropertiesService.getScriptProperties());
++    const dates=slaDeadlines_(created,data.priority,data.partsClass,holidays);
++    const m=slaSheet_('SLA_TIKET',SLA_HEADERS_,true);
++    const values=[literal_(data.id),data.priority,data.partsClass,new Date(),literal_(user.email),rev+1,...dates.map(v=>v??''),slaCalendarVersion_(holidays),''];
++    m.getRange(old?old.row:m.getLastRow()+1,1,1,SLA_HEADERS_.length).setValues([values]);
++    history_(data.id,'SLA_TRIAGE',ticket[13],ticket[13],user.email,'Prioriti '+(old?.values[1]||'-')+' → '+data.priority+'; alat ganti '+(old?.values[2]||'-')+' → '+data.partsClass+'; '+value_(data.reason));
++    SpreadsheetApp.flush();
++    return {priority:data.priority,partsClass:data.partsClass,revision:rev+1};
++  });
++}
++function slaFreeze_(id, created, now) {
++  const meta=slaRows_().get(id);
++  if(!meta||!SlaPolicy.targetFor(meta.values[1])||!SlaPolicy.kpkmResolutionMinutes(meta.values[2])) throw Error('SLA_TRIAGE');
++  const holidays=holidayDates_(PropertiesService.getScriptProperties());
++  const values=meta.values.slice();
++  values.splice(6,6,...slaDeadlines_(created,values[1],values[2],holidays),slaCalendarVersion_(holidays),now);
++  slaSheet_('SLA_TIKET',SLA_HEADERS_,false).getRange(meta.row,1,1,SLA_HEADERS_.length).setValues([values]);
++}
++const SLA_ALERT_HEADERS_=['KEY','TICKET_ID','METRIC','STAGE','CHANNEL','STATE','ATTEMPT_AT','ATTEMPTS'];
++function slaAlertStage_(now,due,created,target,holidays) {
++  if (!due||!created||!target) return null;
++  if(now>due) return 'BREACH';
++  const elapsed=SlaPolicy.businessMinutes(created,Math.max(now,created),holidays);
++  return SlaPolicy.escalation(elapsed,target);
++}
++// Install once via authorised editor. Does not reset other project triggers.
++function installSlaTrigger() {
++  if (!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='slaEscalationTick')) {
++    ScriptApp.newTrigger('slaEscalationTick').timeBased().everyMinutes(5).create();
++  }
++}
++function slaEscalationTick() {
++  const lock=LockService.getScriptLock();
++  if(!lock.tryLock(1000)) return;
++  try {
++    const now=Date.now(), holidays=holidayDates_(PropertiesService.getScriptProperties()), meta=slaRows_();
++    const tickets=rows_('TIKET'), sheet=sheet_('TIKET'), logSheet=sheet_('SEJARAH_TIKET');
++    if(!tickets.length) return;
++    const values=sheet.getRange(2,1,tickets.length,18).getValues();
++    const responded=new Set();
++    if(logSheet.getLastRow()>1) {
++      for (const [id,date,action,prev,next,,note] of logSheet.getRange(2,3,logSheet.getLastRow()-1,7).getValues()) {
++        if(action==='STATUS'&&prev===STATES[0]&&next===STATES[1]&&slaTime_(date)&&value_(note).length>=5) responded.add(String(id));
++      }
++    }
++    const a=slaSheet_('SLA_ALERT_LOG',SLA_ALERT_HEADERS_,true);
++    const cache=new Map();
++    if(a.getLastRow()>1) a.getRange(2,1,a.getLastRow()-1,SLA_ALERT_HEADERS_.length).getValues().forEach((v,i)=>cache.set(v[0],{row:i+2,v}));
++    const technicians=technicians_();
++    let sent=0;
++    for(let i=0;i<tickets.length&&sent<8;i++){
++      const ticket=tickets[i], id=ticket[1], created=slaTime_(values[i][3]);
++      if(!id||!created||ticket[13]===STATES[2]||![STATES[0],STATES[1]].includes(ticket[13])) continue;
++      const v=slaView_(created,null,ticket[13],meta.get(id),holidays);
++      const pt=SlaPolicy.targetFor(v.priority);
++      const metrics=[];
++      if(!responded.has(id)){
++        metrics.push(['KPKM_RESPONS',v.slaDueAt,120]);
++        if(pt)metrics.push(['ITU_RESPONS',v.priorityResponseDueAt,pt[0]]);
++      }
++      if(v.kpkmResolutionDueAt) metrics.push(['KPKM_RESOLUSI',v.kpkmResolutionDueAt,SlaPolicy.kpkmResolutionMinutes(v.partsClass)]);
++      if(pt)metrics.push(['ITU_RESOLUSI',v.priorityResolutionDueAt,pt[1]]);
++      for(const [metric,due,target] of metrics){
++        const stage=slaAlertStage_(now,due,created,target,holidays);
++        if(!stage) continue;
++        // Group receives minimal information; assignee gets a direct notice.
++        const tech=technicians.find(t=>gmailKey_(t.email)===gmailKey_(ticket[15]));
++        const channels=tech?['telegram','email']:['telegram'];
++        for(const channel of channels){
++          if(sent>=8) break;
++          const key=[id,metric,stage,channel].join('|'), old=cache.get(key);
++          if(old?.v[5]==='SENT'||(old&&now-(slaTime_(old.v[6])||0)<5*60000)) continue;
++          const row=old?old.row:a.getLastRow()+1, attempt=(Number(old?.v[7])||0)+1;
++          const record=[key,id,metric,stage,channel,'PENDING',new Date(now),attempt];
++          a.getRange(row,1,1,SLA_ALERT_HEADERS_.length).setValues([record]);SpreadsheetApp.flush();
++          let ok=false;
++          try{
++            if(channel==='telegram')ok=notifyGroup_(id,'SLA '+metric+' '+stage,'','');
++            else {MailApp.sendEmail({to:tech.email,subject:'[eICT ITU] '+id+' SLA '+stage,body:metric+' · '+stage+'\n'+CALLBACK});ok=true;}
++          }catch(err){}
++          record[5]=ok?'SENT':'FAILED';
++          a.getRange(row,1,1,SLA_ALERT_HEADERS_.length).setValues([record]);SpreadsheetApp.flush();
++          cache.set(key,{row,v:record});sent++;
++        }
++      }
++    }
++  }finally{lock.releaseLock();}
++}
++
